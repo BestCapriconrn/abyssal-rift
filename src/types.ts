@@ -274,6 +274,7 @@ export interface GameSettings {
   autoPickupEquip: boolean;
   autoSellRarities: Partial<Record<Rarity, boolean>>;
   autoSellKeepQuality: AutoSellKeepQuality;
+  keepRainbow?: boolean;
 }
 
 export interface AccountSaveData {

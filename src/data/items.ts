@@ -155,7 +155,8 @@ export function shouldAutoSellItem(item: Item, settings: GameSettings): boolean 
 
 export function saleProtected(item: Item, settings: GameSettings): boolean {
   if (item.locked) return true;
-  if (item.rarity !== 'mythic' && item.rarity !== 'set') return false;
+  if (item.rarity === 'rainbow' && (settings.keepRainbow ?? true)) return true;
+  if (item.rarity !== 'mythic' && item.rarity !== 'set' && item.rarity !== 'rainbow') return false;
   const keep = settings.autoSellKeepQuality ?? 'ancient_plus';
   return (item.qualityTier === 'ancient' && (keep === 'ancient_plus' || keep === 'ancient_only'))
     || (item.qualityTier === 'primal' && (keep === 'ancient_plus' || keep === 'primal_only'));

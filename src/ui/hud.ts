@@ -1225,6 +1225,7 @@ export class GameUI {
                 <span style="font-size:11px;font-weight:800;color:#ffd166;">⚙️ 拾取自动出售 (勾选即自动换金币+强化石):</span>
                 <label><input type="checkbox" id="keep-ancient" ${keepQ==='ancient_plus'||keepQ==='ancient_only'?'checked':''}>保留远古红/绿</label>
                 <label><input type="checkbox" id="keep-primal" ${keepQ==='ancient_plus'||keepQ==='primal_only'?'checked':''}>保留太古红/绿</label>
+                <label style="color:#f0abfc;font-weight:800;"><input type="checkbox" id="keep-rainbow" ${(settings.keepRainbow ?? true)?'checked':''}>保留彩虹装备</label>
               </div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;">
                 ${(
@@ -1334,10 +1335,15 @@ export class GameUI {
 
     const keepAncient=card.querySelector<HTMLInputElement>('#keep-ancient')!;
     const keepPrimal=card.querySelector<HTMLInputElement>('#keep-primal')!;
+    const keepRainbow=card.querySelector<HTMLInputElement>('#keep-rainbow')!;
     for(const checkbox of [keepAncient,keepPrimal])checkbox.onchange=()=>{
       const choice:AutoSellKeepQuality = keepAncient.checked ? (keepPrimal.checked?'ancient_plus':'ancient_only')
         : keepPrimal.checked?'primal_only':'none';
       settings.autoSellKeepQuality=choice;
+      persistSaveData(this.world.save);
+    };
+    keepRainbow.onchange = () => {
+      settings.keepRainbow = keepRainbow.checked;
       persistSaveData(this.world.save);
     };
 
