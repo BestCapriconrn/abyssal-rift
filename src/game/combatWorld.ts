@@ -209,11 +209,27 @@ export interface MonsterEntity {
   specialCd: number;
   hitFlash: number;
   chillTimer: number;
+  chillStacks?: number;
+  frozenTimer?: number;
   shatterUntil?: number;
   petBurnUntil?: number;
   petShredUntil?: number;
+  burnStacks?: number;
+  burnTimer?: number;
+  deepBurnTimer?: number;
+  bleedStacks?: number;
+  bleedTimer?: number;
+  shockStacks?: number;
+  shockTimer?: number;
+  poisonStacks?: number;
   poisonTimer: number;
   poisonDps: number;
+  quagmireTimer?: number;
+  entangleProgress?: number;
+  entangledTimer?: number;
+  corruptStacks?: number;
+  corruptTimer?: number;
+  dotTickTimer?: number;
   shieldTimer: number;
 }
 
@@ -2700,6 +2716,122 @@ export class CombatWorld {
     }
   }
 
+  private getReactionMultiplier(): number {
+    let m = 1;
+    if ((this.stats.activeSetCounts.prism_set ?? 0) >= 4) m += 0.65;
+    if ((this.stats.activeSetCounts.barb_wastes ?? 0) >= 4) m += 0.85;
+    if ((this.stats.activeSetCounts.sorc_talrasha ?? 0) >= 4) m += 0.8;
+    if ((this.stats.activeSetCounts.rogue_shadow ?? 0) >= 4) m += 0.9;
+    if ((this.stats.activeSetCounts.barb_growth ?? 0) >= 4) m += 0.6;
+    return m;
+  }
+
+  private countDistinctDebuffs(m: MonsterEntity): number {
+    let c = 0;
+    if ((m.burnTimer ?? 0) > 0 || (m.deepBurnTimer ?? 0) > 0) c++;
+    if ((m.poisonTimer ?? 0) > 0) c++;
+    if ((m.bleedTimer ?? 0) > 0) c++;
+    if ((m.shockTimer ?? 0) > 0) c++;
+    if (m.chillTimer > 0 || (m.frozenTimer ?? 0) > 0) c++;
+    if ((m.quagmireTimer ?? 0) > 0 || (m.entangledTimer ?? 0) > 0) c++;
+    if ((m.corruptTimer ?? 0) > 0) c++;
+    return c;
+  }
+
+  private applyMonsterDebuff(
+    m: MonsterEntity,
+    kind: 'burn' | 'poison' | 'bleed' | 'shock' | 'chill' | 'corrupt' | 'quagmire',
+    amount = 1
+  ): void {
+    if (m.hp <= 0 || this.mode === 'camp') return;
+    const rxMult = this.getReactionMultiplier();
+    const talBonus = (this.stats.activeSetCounts.sorc_talrasha ?? 0) >= 2 ? 3 : 0;
+    const wastesBonus = (this.stats.activeSetCounts.barb_wastes ?? 0) >= 2 ? 5 : 0;
+    const rogueGBonus = (this.stats.activeSetCounts.rogue_growth ?? 0) >= 4 ? 10 : 0;
+
+    if (kind === 'burn') {
+      const cap = 8 + talBonus;
+      m.burnTimer = 4.5;
+      m.burnStacks = (m.burnStacks ?? 0) + amount;
+      if (m.burnStacks >= cap) {
+        // Trigger DETONATE (爆燃) + apply DEEP BURN (深度燃烧)!
+        m.burnStacks = Math.floor(cap * 0.35);
+        m.deepBurnTimer = 6.0;
+        const boomDmg = this.stats.atk * 3.8 * rxMult;
+        this.vfx.spawnShockwave(m.pos, 3.1, 0xff5500, 0.32, true);
+        this.vfx.spawnBurst(m.pos, 0xff7b29, 12, 5.2, 0.16);
+        this.vfx.spawnDamageText(m.pos, '🔥 爆燃·深度燃烧!', 'notice');
+        for (const other of [...this.monsters]) {
+          if (other.pos.distanceTo(m.pos) <= 3.1 + other.radius) {
+            this.damageMonster(other, boomDmg, 0.1, false);
+            other.deepBurnTimer = Math.max(other.deepBurnTimer ?? 0, 5.0);
+          }
+        }
+      }
+    } else if (kind === 'poison') {
+      const cap = 12 + rogueGBonus;
+      m.poisonTimer = 5.0;
+      m.poisonStacks = (m.poisonStacks ?? 0) + amount;
+      m.poisonDps = this.stats.atk * 0.22 * m.poisonStacks;
+      if (m.poisonStacks >= cap) {
+        // Trigger TOXIC BURST (剧毒溃散) and spread to nearby foes!
+        m.poisonStacks = Math.floor(cap * 0.3);
+        const radius = (this.stats.activeSetCounts.rogue_shadow ?? 0) >= 4 ? 4.4 : 3.2;
+        const dmg = this.stats.atk * 4.2 * rxMult;
+        this.vfx.spawnShockwave(m.pos, radius, 0x3dff88, 0.32, true);
+        this.vfx.spawnDamageText(m.pos, '☠ 剧毒溃散!', 'notice');
+        for (const other of [...this.monsters]) {
+          if (other.pos.distanceTo(m.pos) <= radius + other.radius) {
+            this.damageMonster(other, dmg, 0.12, false);
+            other.poisonTimer = Math.max(other.poisonTimer, 4.5);
+            other.poisonStacks = Math.min(cap - 1, (other.poisonStacks ?? 0) + 3);
+          }
+        }
+      }
+    } else if (kind === 'bleed') {
+      const cap = 10 + wastesBonus;
+      m.bleedTimer = 5.0;
+      m.bleedStacks = (m.bleedStacks ?? 0) + amount;
+      if (m.bleedStacks >= cap) {
+        // Trigger HEMORRHAGE (大出血) execute burst!
+        m.bleedStacks = 0;
+        const pctDmg = m.isBoss ? m.maxHp * 0.025 : m.maxHp * 0.14;
+        const dmg = (this.stats.atk * 4.5 + pctDmg) * rxMult;
+        this.vfx.spawnBurst(m.pos, 0xdc2626, 14, 5.4, 0.16);
+        this.vfx.spawnDamageText(m.pos, '🩸 大出血!', 'notice');
+        this.damageMonster(m, dmg, 0.2, false);
+        if ((this.stats.activeSetCounts.barb_wastes ?? 0) >= 4) {
+          this.hp = Math.min(this.stats.maxHp, this.hp + Math.round(this.stats.maxHp * 0.04));
+        }
+      }
+    } else if (kind === 'shock') {
+      const cap = 5 + talBonus;
+      m.shockTimer = 4.5;
+      m.shockStacks = (m.shockStacks ?? 0) + amount;
+      if (m.shockStacks >= cap) {
+        // Trigger OVERLOAD CHAIN (雷爆过载)!
+        m.shockStacks = 0;
+        this.vfx.spawnDamageText(m.pos, '⚡ 雷爆过载!', 'notice');
+        this.triggerChainLightning(m, 5, 2.2 * rxMult);
+      }
+    } else if (kind === 'chill') {
+      m.chillTimer = Math.max(m.chillTimer, 3.0);
+      m.chillStacks = (m.chillStacks ?? 0) + amount;
+      if (m.chillStacks >= 5) {
+        m.chillStacks = 0;
+        m.frozenTimer = m.isBoss ? 1.0 : 2.2;
+        this.vfx.spawnShockwave(m.pos, 2.1, 0x7df9ff, 0.28);
+        this.vfx.spawnDamageText(m.pos, '❄ 冻结!', 'notice');
+      }
+    } else if (kind === 'corrupt') {
+      m.corruptTimer = 6.0;
+      m.corruptStacks = Math.min(5, (m.corruptStacks ?? 0) + amount);
+    } else if (kind === 'quagmire') {
+      m.quagmireTimer = 3.2;
+      m.chillTimer = Math.max(m.chillTimer, 2.2);
+    }
+  }
+
   private damageMonster(
     m: MonsterEntity,
     rawDmg: number,
@@ -2770,6 +2902,75 @@ export class CombatWorld {
     }
     if ((m.petShredUntil ?? 0) > this.animClock) {
       mult *= 1.22;
+    }
+    // New Elemental / Build Debuff vulnerability multipliers
+    if ((m.deepBurnTimer ?? 0) > 0) mult *= 1.32;
+    if ((m.shockTimer ?? 0) > 0) mult *= 1 + (m.shockStacks ?? 1) * 0.07;
+    if ((m.poisonTimer ?? 0) > 0) mult *= 1 + Math.min(0.45, (m.poisonStacks ?? 1) * 0.03);
+    if ((m.entangledTimer ?? 0) > 0) {
+      const sorc6 = (this.stats.activeSetCounts.sorc_growth ?? 0) >= 6;
+      mult *= sorc6 ? 1.7 : 1.45;
+    }
+    if ((m.corruptTimer ?? 0) > 0) {
+      mult *= 1 + (m.corruptStacks ?? 1) * 0.08;
+    }
+    // Frozen Shatter bonus when hit!
+    if ((m.frozenTimer ?? 0) > 0 && allowProcs) {
+      m.frozenTimer = 0;
+      const rxMult = this.getReactionMultiplier();
+      mult *= 1.55 * (1 + (rxMult - 1) * 0.4);
+      this.vfx.spawnBurst(m.pos, 0x80f8ff, 12, 5.2, 0.16);
+      this.vfx.spawnDamageText(m.pos, '❄ 碎冰!', 'crit');
+    }
+
+    // Apply class/set elemental debuff stacks on direct attacks!
+    if (allowProcs && this.mode !== 'camp') {
+      const prism2 = (this.stats.activeSetCounts.prism_set ?? 0) >= 2;
+      const prism4 = (this.stats.activeSetCounts.prism_set ?? 0) >= 4;
+      const prism6 = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
+      const bonusStack = prism4 ? 2 : 1;
+      if (prism2) {
+        this.applyMonsterDebuff(m, 'corrupt', 1);
+      }
+      if (this.hero.classId === 'barbarian') {
+        const wastes2 = (this.stats.activeSetCounts.barb_wastes ?? 0) >= 2;
+        const barbG2 = (this.stats.activeSetCounts.barb_growth ?? 0) >= 2;
+        this.applyMonsterDebuff(m, 'bleed', wastes2 ? bonusStack + 1 : bonusStack);
+        if (barbG2 || (this.stats.talents.barb_titan_slam ?? 0) > 0) {
+          this.applyMonsterDebuff(m, 'burn', bonusStack);
+        }
+      } else if (this.hero.classId === 'sorcerer') {
+        const tal2 = (this.stats.activeSetCounts.sorc_talrasha ?? 0) >= 2;
+        if (this.hero.specialization === 'conduit') {
+          this.applyMonsterDebuff(m, 'shock', tal2 ? bonusStack + 1 : bonusStack);
+        } else {
+          this.applyMonsterDebuff(m, 'burn', tal2 ? bonusStack + 1 : bonusStack);
+        }
+        if ((this.stats.talents.sorc_key_zero ?? 0) > 0) {
+          this.applyMonsterDebuff(m, 'chill', bonusStack);
+        }
+      } else {
+        const shadow2 = (this.stats.activeSetCounts.rogue_shadow ?? 0) >= 2;
+        const rogueG2 = (this.stats.activeSetCounts.rogue_growth ?? 0) >= 2;
+        this.applyMonsterDebuff(m, 'poison', shadow2 || rogueG2 ? bonusStack + 1 : bonusStack);
+        if (rogueG2) {
+          this.applyMonsterDebuff(m, 'bleed', bonusStack);
+        }
+      }
+      // Rainbow 6pc Elemental Resonance Chain when ≥2 distinct debuffs coexist!
+      if (prism6 && this.countDistinctDebuffs(m) >= 2 && Math.random() < 0.24) {
+        this.vfx.spawnShockwave(m.pos, 3.6, 0xe879f9, 0.3, true);
+        this.vfx.spawnDamageText(m.pos, '🌈 七曜共鸣!', 'notice');
+        const resDmg = this.stats.atk * 4.0 * this.getReactionMultiplier();
+        for (const other of [...this.monsters]) {
+          if (other !== m && other.pos.distanceTo(m.pos) <= 3.8 + other.radius) {
+            this.damageMonster(other, resDmg, 0.1, false);
+          }
+        }
+        if ((m.burnTimer ?? 0) > 0) m.burnTimer = Math.max(m.burnTimer ?? 0, 5.0);
+        if ((m.poisonTimer ?? 0) > 0) m.poisonTimer = Math.max(m.poisonTimer, 5.0);
+        if ((m.bleedTimer ?? 0) > 0) m.bleedTimer = Math.max(m.bleedTimer ?? 0, 5.0);
+      }
     }
 
     if (allowProcs && this.activeRunes.archive_lol_trueshot && distToHero>7 && this.animClock>=this.trueshotReady) {
@@ -4299,10 +4500,76 @@ export class CombatWorld {
       }
 
       if (m.chillTimer > 0) m.chillTimer -= dt;
+      if ((m.frozenTimer ?? 0) > 0) m.frozenTimer = Math.max(0, (m.frozenTimer ?? 0) - dt);
+      if ((m.burnTimer ?? 0) > 0) m.burnTimer = Math.max(0, (m.burnTimer ?? 0) - dt);
+      if ((m.deepBurnTimer ?? 0) > 0) m.deepBurnTimer = Math.max(0, (m.deepBurnTimer ?? 0) - dt);
+      if ((m.bleedTimer ?? 0) > 0) m.bleedTimer = Math.max(0, (m.bleedTimer ?? 0) - dt);
+      if ((m.shockTimer ?? 0) > 0) m.shockTimer = Math.max(0, (m.shockTimer ?? 0) - dt);
+      if ((m.poisonTimer ?? 0) > 0) m.poisonTimer = Math.max(0, m.poisonTimer - dt);
+      if ((m.quagmireTimer ?? 0) > 0) m.quagmireTimer = Math.max(0, (m.quagmireTimer ?? 0) - dt);
+      if ((m.entangledTimer ?? 0) > 0) m.entangledTimer = Math.max(0, (m.entangledTimer ?? 0) - dt);
+      if ((m.corruptTimer ?? 0) > 0) m.corruptTimer = Math.max(0, (m.corruptTimer ?? 0) - dt);
       if (m.shieldTimer > 0) m.shieldTimer -= dt;
-      const spdMult = m.chillTimer > 0 ? 0.52 : 1.0;
 
-      const toHero = new THREE.Vector3().subVectors(this.heroPos, m.pos);
+      // Periodic Burn / Poison / Bleed DOT ticks (every 0.6s)
+      m.dotTickTimer = (m.dotTickTimer ?? 0) - dt;
+      if (m.dotTickTimer <= 0) {
+        m.dotTickTimer = 0.6;
+        let dotDmg = 0;
+        if ((m.burnTimer ?? 0) > 0 && (m.burnStacks ?? 0) > 0) {
+          dotDmg += this.stats.atk * 0.18 * (m.burnStacks ?? 1) * ((m.deepBurnTimer ?? 0) > 0 ? 1.45 : 1);
+        }
+        if ((m.poisonTimer ?? 0) > 0 && (m.poisonStacks ?? 0) > 0) {
+          dotDmg += this.stats.atk * 0.16 * (m.poisonStacks ?? 1);
+        }
+        if ((m.bleedTimer ?? 0) > 0 && (m.bleedStacks ?? 0) > 0) {
+          dotDmg += this.stats.atk * 0.17 * (m.bleedStacks ?? 1);
+        }
+        if (dotDmg > 0) {
+          this.damageMonster(m, dotDmg, 0, false);
+          if (m.hp <= 0) continue;
+        }
+      }
+
+      // Escalate Quagmire (深入泥潭) -> Entangled (深渊束缚) after sustained entanglement!
+      if ((m.quagmireTimer ?? 0) > 0) {
+        m.entangleProgress = (m.entangleProgress ?? 0) + dt;
+        const threshold = (this.stats.activeSetCounts.sorc_growth ?? 0) >= 4 ? 2.0 : 2.6;
+        if (m.entangleProgress >= threshold && (m.entangledTimer ?? 0) <= 0) {
+          m.entangleProgress = 0;
+          m.entangledTimer = m.isBoss ? 1.6 : 2.8;
+          this.vfx.spawnShockwave(m.pos, 2.2, 0x7c3aed, 0.3, true);
+          this.vfx.spawnDamageText(m.pos, '🌑 深渊束缚!', 'notice');
+        }
+      } else {
+        m.entangleProgress = Math.max(0, (m.entangleProgress ?? 0) - dt * 0.5);
+      }
+
+      // Frozen or Entangled completely immobilizes regular monsters!
+      const isRooted = ((m.frozenTimer ?? 0) > 0 || (m.entangledTimer ?? 0) > 0) && !m.isBoss;
+      const spdMult = isRooted
+        ? 0
+        : (m.quagmireTimer ?? 0) > 0
+          ? 0.45
+          : m.chillTimer > 0
+            ? 0.52
+            : 1.0;
+
+      // Summon / Familiar Taunt Aggro: nearby monsters prioritize attacking familiars & trigger Quagmire!
+      let targetPos = this.heroPos;
+      let hittingSummon = false;
+      if (this.familiars.length > 0) {
+        const tauntRadius = (this.stats.activeSetCounts.sorc_growth ?? 0) >= 2 ? 9.5 : 5.8;
+        const angle = this.animClock;
+        const famPos = this.heroPos.clone().add(new THREE.Vector3(Math.sin(angle) * 1.15, 0, Math.cos(angle) * 1.15));
+        if (m.pos.distanceTo(famPos) <= tauntRadius) {
+          targetPos = famPos;
+          hittingSummon = true;
+          this.applyMonsterDebuff(m, 'quagmire', 1);
+        }
+      }
+
+      const toHero = new THREE.Vector3().subVectors(targetPos, m.pos);
       const dist = toHero.length();
       if (dist > 0.01) {
         m.rig.body.rotation.y = Math.atan2(toHero.x, toHero.z);
@@ -4352,7 +4619,15 @@ export class CombatWorld {
           if (!playArtworkAttack(m.rig.body)) {
             m.rig.weaponArm.rotation.x = -1.1;
           }
-          this.damagePlayer(m.atk, m.pos);
+          if (hittingSummon) {
+            // Monster hits summon -> deepens Quagmire (reduced damage & strong slow)!
+            this.applyMonsterDebuff(m, 'quagmire', 1);
+            if ((m.quagmireTimer ?? 0) > 0 && Math.random() < 0.35) {
+              this.vfx.spawnDamageText(m.pos, '🌑 深入泥潭', 'normal');
+            }
+          } else {
+            this.damagePlayer(m.atk * ((m.quagmireTimer ?? 0) > 0 ? 0.65 : 1), m.pos);
+          }
         }
       }
       m.rig.weaponArm.rotation.x *= Math.pow(0.08, dt);
