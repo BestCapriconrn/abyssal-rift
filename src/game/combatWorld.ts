@@ -925,7 +925,8 @@ export class CombatWorld {
     const cosmosBonus = 1 + (this.stats.talents.sorc_cosmos_mind ?? 0) * 0.08;
     const bannerBonus = 1 + (this.activeRunes.archive_lol_spirit_banner ?? 0) * 0.35;
     const mountainBonus = (this.activeRunes.archive_lol_mountain ?? 0) > 0 ? 1.3 : 1;
-    return Math.max(100, Math.round(this.stats.maxHp * 0.85 * cosmosBonus * bannerBonus * mountainBonus));
+    const aspectBonus = this.stats.aspects.has('rainbow_sorc_summon') ? 1.3 : 1;
+    return Math.max(100, Math.round(this.stats.maxHp * 0.85 * cosmosBonus * bannerBonus * mountainBonus * aspectBonus));
   }
 
   private getMaxFamiliars(): number {
@@ -937,7 +938,8 @@ export class CombatWorld {
     cap += (this.activeRunes.archive_lol_astral_legion ?? 0) * 2;
     cap += this.activeRunes.archive_lol_soul_bond ?? 0;
     cap += this.activeRunes.prism_legion ?? 0;
-    return Math.min(14, cap);
+    if (this.stats.aspects.has('rainbow_sorc_summon')) cap += 1;
+    return Math.min(15, cap);
   }
 
   private buildFamiliarMesh(): { grp: THREE.Group; rig: MonsterRig } {
@@ -1005,6 +1007,10 @@ export class CombatWorld {
     }
     if ((r.prism_legion ?? 0) > 0) {
       dmgMult += 0.45 * (r.prism_legion ?? 0);
+      auraCount++;
+    }
+    if (this.stats.aspects.has('rainbow_sorc_summon')) {
+      dmgMult += 0.45;
       auraCount++;
     }
     return { dmgMult, rateMult, auraCount };
@@ -2886,6 +2892,11 @@ export class CombatWorld {
     if ((this.stats.activeSetCounts.sorc_talrasha ?? 0) >= 4) m += 0.8;
     if ((this.stats.activeSetCounts.rogue_shadow ?? 0) >= 4) m += 0.9;
     if ((this.stats.activeSetCounts.barb_growth ?? 0) >= 4) m += 0.6;
+    if (this.stats.aspects.has('rainbow_omni_reaction')) m += 0.35;
+    if (this.stats.aspects.has('rainbow_barb_bleed') && this.hero.classId === 'barbarian') m += 0.45;
+    if (this.stats.aspects.has('rainbow_sorc_inferno') && this.hero.classId === 'sorcerer') m += 0.45;
+    if (this.stats.aspects.has('rainbow_sorc_storm') && this.hero.classId === 'sorcerer') m += 0.45;
+    if (this.stats.aspects.has('rainbow_rogue_poison') && this.hero.classId === 'rogue') m += 0.5;
     m += (this.activeRunes.prism_cataclysm ?? 0) * 0.45;
     return m;
   }
@@ -3047,6 +3058,9 @@ export class CombatWorld {
     if (prismReapStacks > 0 && (m.isElite || m.isBoss)) {
       mult *= 1 + prismReapStacks * 0.30;
     }
+    if (this.stats.aspects.has('rainbow_boss_breaker') && (m.isElite || m.isBoss)) {
+      mult *= 1.28;
+    }
 
     // 6-piece Evolving Growth Set independent Boss damage bonus (+40%)!
     if (
@@ -3103,8 +3117,9 @@ export class CombatWorld {
       if (this.hero.classId === 'barbarian') {
         const wastes2 = (this.stats.activeSetCounts.barb_wastes ?? 0) >= 2;
         const barbG2 = (this.stats.activeSetCounts.barb_growth ?? 0) >= 2;
-        this.applyMonsterDebuff(m, 'bleed', wastes2 ? bonusStack + 1 : bonusStack);
-        if (barbG2 || (this.stats.talents.barb_titan_slam ?? 0) > 0) {
+        const extraBleed = this.stats.aspects.has('rainbow_barb_bleed') ? 2 : 0;
+        this.applyMonsterDebuff(m, 'bleed', (wastes2 ? bonusStack + 1 : bonusStack) + extraBleed);
+        if (barbG2 || (this.stats.talents.barb_titan_slam ?? 0) > 0 || this.stats.aspects.has('rainbow_barb_titan')) {
           this.applyMonsterDebuff(m, 'burn', bonusStack);
         }
       } else if (this.hero.classId === 'sorcerer') {
@@ -3112,15 +3127,18 @@ export class CombatWorld {
         if (this.hero.specialization === 'conduit') {
           this.applyMonsterDebuff(m, 'shock', tal2 ? bonusStack + 1 : bonusStack);
         } else {
-          this.applyMonsterDebuff(m, 'burn', tal2 ? bonusStack + 1 : bonusStack);
+          const extraBurn = this.stats.aspects.has('rainbow_sorc_inferno') ? bonusStack : 0;
+          this.applyMonsterDebuff(m, 'burn', (tal2 ? bonusStack + 1 : bonusStack) + extraBurn);
         }
-        if ((this.stats.talents.sorc_key_zero ?? 0) > 0) {
+        if ((this.stats.talents.sorc_key_zero ?? 0) > 0 || this.stats.aspects.has('rainbow_sorc_storm')) {
           this.applyMonsterDebuff(m, 'chill', bonusStack);
+          if (this.stats.aspects.has('rainbow_sorc_storm')) this.applyMonsterDebuff(m, 'shock', bonusStack);
         }
       } else {
         const shadow2 = (this.stats.activeSetCounts.rogue_shadow ?? 0) >= 2;
         const rogueG2 = (this.stats.activeSetCounts.rogue_growth ?? 0) >= 2;
-        this.applyMonsterDebuff(m, 'poison', shadow2 || rogueG2 ? bonusStack + 1 : bonusStack);
+        const extraPoison = this.stats.aspects.has('rainbow_rogue_poison') ? bonusStack : 0;
+        this.applyMonsterDebuff(m, 'poison', (shadow2 || rogueG2 ? bonusStack + 1 : bonusStack) + extraPoison);
         if (rogueG2) {
           this.applyMonsterDebuff(m, 'bleed', bonusStack);
         }

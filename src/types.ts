@@ -39,7 +39,17 @@ export type LegendaryAspectId =
   | 'univ_barrier_ward'
   | 'mythic_hellfire_crown'
   | 'mythic_soul_harvester'
-  | 'mythic_tyrant_treads';
+  | 'mythic_tyrant_treads'
+  | 'rainbow_omni_reaction'
+  | 'rainbow_boss_breaker'
+  | 'rainbow_echo_hex'
+  | 'rainbow_barb_bleed'
+  | 'rainbow_barb_titan'
+  | 'rainbow_sorc_summon'
+  | 'rainbow_sorc_inferno'
+  | 'rainbow_sorc_storm'
+  | 'rainbow_rogue_poison'
+  | 'rainbow_rogue_volley';
 
 export type SetId =
   | 'barb_wastes'

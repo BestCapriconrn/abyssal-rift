@@ -187,6 +187,23 @@ export function bloodReroll(save: AccountSaveData, item: Item, index: number): b
   return true;
 }
 
+const RAINBOW_UNIQUE_ASPECTS: ItemAspect[] = [
+  // Universal (all classes)
+  { id: 'rainbow_omni_reaction', name: '虹彩 · 元素灾变', desc: '所有异常反应（爆燃/剧毒溃散/大出血/雷爆/碎冰）爆炸伤害 +35%！' },
+  { id: 'rainbow_boss_breaker', name: '虹彩 · 弑神裁决', desc: '对精英与首领独立伤害 +28%，并持续削减目标双抗！' },
+  { id: 'rainbow_echo_hex', name: '虹彩 · 海克斯回响', desc: '冷却缩减额外 +12%，攻击速度 +20%，技能循环全面加速！' },
+  // Barbarian builds
+  { id: 'rainbow_barb_bleed', name: '虹彩 · 嗜血大出血', desc: '【狂战】攻击额外叠 +2 层撕裂流血，【大出血】伤害 +45%！' },
+  { id: 'rainbow_barb_titan', name: '虹彩 · 泰坦爆燃', desc: '【狂战】重劈与旋风附带炼狱燃烧，总攻击力额外 +35%！' },
+  // Sorcerer builds
+  { id: 'rainbow_sorc_summon', name: '虹彩 · 星灵统御', desc: '【召唤】仆从上限 +1，全召唤物伤害 +45%、最大生命 +30%！' },
+  { id: 'rainbow_sorc_inferno', name: '虹彩 · 焚天爆燃', desc: '【烈焰】双倍叠加燃烧，【爆燃·深度燃烧】伤害 +45%！' },
+  { id: 'rainbow_sorc_storm', name: '虹彩 · 雷霜双绝', desc: '【雷冰】额外叠感电与霜冻，【雷爆·碎冰】伤害 +45%！' },
+  // Rogue builds
+  { id: 'rainbow_rogue_poison', name: '虹彩 · 万毒侵蚀', desc: '【剧毒】双倍叠加淬毒侵蚀，【剧毒溃散】爆发伤害 +50%！' },
+  { id: 'rainbow_rogue_volley', name: '虹彩 · 暗影连射', desc: '【箭幕】暴击伤害 +65%，总攻击力额外 +25%！' },
+];
+
 export function generateRainbowItem(heroLevel: number, forcedSlot?: EquipSlot, luckBonus = 0): Item {
   const slot = forcedSlot ?? pick(Object.keys(SLOT_LABELS) as EquipSlot[]);
   const piece = SET_DEFS.prism_set.pieces[slot];
@@ -196,6 +213,7 @@ export function generateRainbowItem(heroLevel: number, forcedSlot?: EquipSlot, l
   const qualityTier: EquipmentQuality =
     roll < primalChance ? 'primal' : roll < ancientChance ? 'ancient' : 'normal';
   const qMult = QUALITY_TIER_META[qualityTier].powerMult;
+  const aspect = pick(RAINBOW_UNIQUE_ASPECTS);
   const item = buildItemStats({
     name: piece.name,
     slot,
@@ -206,6 +224,7 @@ export function generateRainbowItem(heroLevel: number, forcedSlot?: EquipSlot, l
     itemPower: Math.round((35 + 12 * heroLevel) * RARITY_META.rainbow.powerMult * 2 * qMult),
     reqLevel: 1,
     classRestriction: null,
+    aspect,
     setId: 'prism_set',
   });
   return { ...item, isGrowthSet: true, growthLevel: 0, growthSouls: 0, growthSyncedHeroLv: heroLevel };
@@ -1295,6 +1314,18 @@ export function computeHeroStats(
   if (hero.wing) { pctAtk += hero.wing.kind === 1 ? 0.42 : 0.24; pctHp += 0.2; }
   if (prism >= 2) pctHp += 0.5;
   if (prism >= 4) coreDmgMult += 1;
+  // Rainbow Unique Aspect stat bonuses (Option B: per-item build diversity!)
+  if (aspects.has('rainbow_echo_hex')) {
+    cdr += 0.12;
+    atkSpeed += 0.2;
+  }
+  if (aspects.has('rainbow_barb_titan') && hero.classId === 'barbarian') {
+    pctAtk += 0.35;
+  }
+  if (aspects.has('rainbow_rogue_volley') && hero.classId === 'rogue') {
+    critDmg += 0.65;
+    pctAtk += 0.25;
+  }
   coreDmgMult += (hero.permanentRunes?.prism_fury ?? 0)*0.35;
   pctHp += (hero.permanentRunes?.prism_ward ?? 0)*0.40;
   atkSpeed += (hero.permanentRunes?.prism_haste ?? 0)*0.22;
