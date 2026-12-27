@@ -3997,7 +3997,7 @@ export class CombatWorld {
     const archive = this.biome === 'hex_archive';
     const rainbow = this.biome === 'rainbow';
     if (rainbow) {
-      this.callbacks.onToast('彩虹魔羊已击败 · 拾取虹冕装备后返营！','legendary');
+      this.callbacks.onToast('🌈 彩虹魔羊已击败！拾取虹冕装备后可继续下一场或返回营地！', 'legendary');
     } else if (this.mode === 'boss_raid') {
       this.hero.highestBossRaidTier = Math.max(this.hero.highestBossRaidTier ?? 0, this.riftFloor);
       const nextUnlocked = this.riftFloor + 1;
@@ -4031,7 +4031,7 @@ export class CombatWorld {
           ? `🟢 深入第 ${this.riftFloor + 1} 层翡翠圣殿`
           : `🔥 深入第 ${this.riftFloor + 1} 层裂隙`;
 
-    if (!rainbow && (!archive || this.riftFloor < 10)) {
+    if (!archive || this.riftFloor < 10) {
     const nextPortal = createPortalMesh(nextCol);
     const p1 = this.clampToArena(new THREE.Vector3(-2.6, 0, -2.5));
     nextPortal.position.copy(p1);
@@ -4044,7 +4044,7 @@ export class CombatWorld {
       mesh: nextPortal,
     });
 
-    if(!archive && Math.random()<0.25){
+    if (!archive && !rainbow && Math.random() < 0.25) {
       const portal=createPortalMesh(0xeeb1ff);
       const pos=this.clampToArena(new THREE.Vector3(0,0,1.8));portal.position.copy(pos);
       this.addStation({id:'rainbow_portal',title:'彩虹秘境',subtitle:'挑战彩虹魔羊 · 必掉虹冕成长套装',pos,mesh:portal,radius:2});
