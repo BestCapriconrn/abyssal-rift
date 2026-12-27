@@ -4713,26 +4713,34 @@ export class CombatWorld {
       }
 
       if (target && familiar.nextShot <= this.animClock) {
-        familiar.nextShot = this.animClock + Math.max(0.32, 0.82 / teamAura.rateMult);
+        // Inherit hero attack speed + team aura haste (scales smoothly into endgame!)
+        const heroAspd = Math.max(1, this.stats.atkSpeed);
+        familiar.nextShot = this.animClock + Math.max(0.22, 0.72 / (Math.min(2.6, heroAspd) * teamAura.rateMult));
         if (familiar.rig) playArtworkAttack(familiar.rig.body);
         const origin = familiar.pos.clone();
         origin.y = 1.05;
         const starSetBonus =
           Object.values(this.hero.equipped).filter((item) => item?.ascension === 0).length >= 2 ? 1.55 : 1;
+        const talentScale =
+          1 +
+          (this.stats.talents.sorc_star_link ?? 0) * 0.1 +
+          (this.stats.talents.sorc_cosmos_mind ?? 0) * 0.06;
+        const dmg = this.stats.atk * 2.35 * this.stats.coreDmgMult * starSetBonus * teamAura.dmgMult * talentScale;
         this.spawnPlayerProjectile({
           origin,
           dir: target.pos.clone().sub(origin).setY(0).normalize(),
           homing: true,
-          speed: 15.5,
-          damage: this.stats.atk * 1.2 * this.stats.coreDmgMult * starSetBonus * teamAura.dmgMult,
-          radius: 0.34,
-          life: 1.35,
-          pierce: 1,
+          speed: 17,
+          damage: dmg,
+          radius: 0.38,
+          life: 1.4,
+          pierce: 2,
+          explosiveRadius: isPrismatic ? 2.5 : 1.85,
           colorHex: isPrismatic ? 0xe879f9 : teamAura.auraCount > 0 ? 0xa78bfa : 0x38bdf8,
           kind: 'orb',
         });
         if (hasSoulBond) {
-          this.hp = Math.min(this.stats.maxHp, this.hp + Math.round(this.stats.maxHp * 0.012));
+          this.hp = Math.min(this.stats.maxHp, this.hp + Math.round(this.stats.maxHp * 0.015));
           this.applyMonsterDebuff(target, 'burn', 1);
         }
       }
