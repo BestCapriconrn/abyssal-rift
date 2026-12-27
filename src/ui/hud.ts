@@ -42,7 +42,7 @@ import {
   PREMIUM_CARD_COST,
   remainingDays,
 } from '../data/shop';
-import { getAllLolAugments, RUNE_DEFS } from '../data/runes';
+import { getAllLolAugments, isAuraRune, RUNE_DEFS } from '../data/runes';
 import { SET_DEFS } from '../data/sets';
 import {
   availableTalentPoints,
@@ -2072,8 +2072,9 @@ export class GameUI {
                 const maxed = cur >= rd.maxStacks;
                 const selected = !maxed && (this.world.save.settings.autoHexPrefs ?? []).includes(rd.id);
                 const tCol = rd.tier === 'ancient' ? '#f0abfc' : rd.tier === 'epic' ? '#fde047' : '#93c5fd';
-                return `<button type="button" class="hud-btn" data-pref-hex="${rd.id}" ${maxed ? 'disabled' : ''} style="padding:4px 8px;font-size:11px;opacity:${maxed ? 0.4 : 1};border-color:${selected ? '#2eff7a' : maxed ? '#334155' : 'rgba(182,142,84,0.38)'};background:${selected ? 'rgba(22,78,52,0.75)' : 'rgba(18,20,28,0.88)'};color:${maxed ? '#64748b' : tCol};" title="${rd.descPerStack(Math.min(rd.maxStacks, cur + 1))}">
-                  ${selected ? '✓ ' : ''}${rd.icon} ${rd.name.split(' · ')[0]} (${cur}/${rd.maxStacks})${maxed ? ' [满]' : ''}
+                const auraTag = isAuraRune(rd.id) ? ' [光环]' : '';
+                return `<button type="button" class="hud-btn" data-pref-hex="${rd.id}" ${maxed ? 'disabled' : ''} style="padding:4px 8px;font-size:11px;opacity:${maxed ? 0.4 : 1};border-color:${selected ? '#2eff7a' : isAuraRune(rd.id) ? '#fbbf24' : maxed ? '#334155' : 'rgba(182,142,84,0.38)'};background:${selected ? 'rgba(22,78,52,0.75)' : 'rgba(18,20,28,0.88)'};color:${maxed ? '#64748b' : tCol};" title="${isAuraRune(rd.id) ? '【全队光环】同时增益主人、星灵仆从与宠物！\n' : ''}${rd.descPerStack(Math.min(rd.maxStacks, cur + 1))}">
+                  ${selected ? '✓ ' : ''}${rd.icon} ${rd.name.split(' · ')[0]}${auraTag} (${cur}/${rd.maxStacks})${maxed ? ' [满]' : ''}
                 </button>`;
               })
               .join('')}
@@ -2098,7 +2099,7 @@ export class GameUI {
                       return `
                         <div class="talent-node-card invested" style="cursor:default;">
                           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                            <span><b>${rd.icon} ${rd.name}</b> <span style="color:#94a3b8">[${rd.category}]</span></span>
+                            <span><b>${rd.icon} ${rd.name}</b> <span style="color:#94a3b8">[${rd.category}]</span>${isAuraRune(rd.id) ? ' <span style="color:#fbbf24;font-weight:900;">[光环·全队]</span>' : ''}</span>
                             <span style="color:#3dff88;font-weight:900;">×${stacks}</span>
                           </div>
                           <div style="font-size:11.5px;color:#cbd5e1;">${rd.descPerStack(stacks)}</div>
@@ -2171,9 +2172,10 @@ export class GameUI {
         else prefs.splice(idx, 1);
         persistSaveData(this.world.save);
         // Update button in-place so the modal & list NEVER jump back to the top!
-        btn.style.borderColor = nowSelected ? '#2eff7a' : 'rgba(182,142,84,0.38)';
+        const aura = isAuraRune(rid);
+        btn.style.borderColor = nowSelected ? '#2eff7a' : aura ? '#fbbf24' : 'rgba(182,142,84,0.38)';
         btn.style.background = nowSelected ? 'rgba(22,78,52,0.75)' : 'rgba(18,20,28,0.88)';
-        btn.textContent = `${nowSelected ? '✓ ' : ''}${rd.icon} ${rd.name.split(' · ')[0]} (${cur}/${rd.maxStacks})`;
+        btn.textContent = `${nowSelected ? '✓ ' : ''}${rd.icon} ${rd.name.split(' · ')[0]}${aura ? ' [光环]' : ''} (${cur}/${rd.maxStacks})`;
       });
     });
 
@@ -3239,7 +3241,7 @@ export class GameUI {
       c.innerHTML = `
         <div class="draft-emblem" aria-hidden="true">${r.icon}</div>
         <div style="font-size:11px;font-weight:800;color:${tierCol};margin-bottom:3px;">
-          [${r.category} · ${tierLabel}] 等级 ${curStack} → ${nextStack}
+          [${r.category} · ${tierLabel}]${isAuraRune(r.id) ? ' <span style="color:#fbbf24;font-weight:900;">[光环·全队]</span>' : ''} 等级 ${curStack} → ${nextStack}
         </div>
         <div style="font-size:15px;font-weight:900;color:#f8fafc;margin-bottom:6px;">${r.name}</div>
         <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">${r.descPerStack(nextStack)}</div>

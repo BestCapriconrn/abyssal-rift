@@ -221,6 +221,25 @@ export function getAllLolAugments(): RuneDef[] {
   return Object.values(RUNE_DEFS).filter((r) => r.id.startsWith('archive_lol_'));
 }
 
+/** Single source of truth for Team-Wide Aura Hextech Augments (buff hero + all summons + pets!) */
+export const AURA_RUNE_IDS = new Set<string>([
+  'archive_lol_omni_soul',
+  'archive_lol_symphony_war',
+  'archive_lol_cloud',
+  'archive_lol_ocean',
+  'archive_lol_inferno',
+  'archive_lol_courage_colossus',
+  'archive_lol_mountain',
+  'archive_lol_golden_spatula',
+  'archive_lol_astral_legion',
+  'archive_lol_spirit_banner',
+  'prism_legion',
+]);
+
+export function isAuraRune(id: string): boolean {
+  return AURA_RUNE_IDS.has(id);
+}
+
 export function archiveChoice(excluded: RuneId[]): RuneDef | undefined {
   const pool = getAllLolAugments().filter((r) => !excluded.includes(r.id));
   if (pool.length === 0) return undefined;
