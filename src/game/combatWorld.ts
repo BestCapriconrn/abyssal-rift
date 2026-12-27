@@ -419,6 +419,7 @@ export class CombatWorld {
   private awakenUntil = 0;
   private trueshotReady = 0;
   private bladeWaltzReady = 0;
+  private rainbowPity = 0;
   private laserReady = 0;
   private cerberus = {actor:0,hits:0,attacks:0,until:0,markedUntil:0,lastAttack:0};
   private weaponRhythm = 0;
@@ -4211,10 +4212,24 @@ export class CombatWorld {
       mesh: nextPortal,
     });
 
-    if (!archive && !rainbow && Math.random() < 0.25) {
-      const portal=createPortalMesh(0xeeb1ff);
-      const pos=this.clampToArena(new THREE.Vector3(0,0,1.8));portal.position.copy(pos);
-      this.addStation({id:'rainbow_portal',title:'彩虹秘境',subtitle:'挑战彩虹魔羊 · 必掉虹冕成长套装',pos,mesh:portal,radius:2});
+    if (!archive && !rainbow) {
+      this.rainbowPity += 1;
+      const spawnedRainbow = this.rainbowPity >= 4 || Math.random() < 0.30;
+      if (spawnedRainbow) {
+        this.rainbowPity = 0;
+        const portal = createPortalMesh(0xeeb1ff);
+        const pos = this.clampToArena(new THREE.Vector3(0, 0, 1.8));
+        portal.position.copy(pos);
+        this.addStation({
+          id: 'rainbow_portal',
+          title: '🌈 彩虹秘境',
+          subtitle: '挑战彩虹魔羊 · 必掉虹冕成长套装',
+          pos,
+          mesh: portal,
+          radius: 2,
+        });
+        this.callbacks.onToast('🌈 彩虹秘境传送门已开启！快前往中央进入挑战彩虹魔羊！', 'legendary');
+      }
     }
     }
     const campPortal = createPortalMesh(0x38b6ff);
