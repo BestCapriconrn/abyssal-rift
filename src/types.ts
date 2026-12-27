@@ -268,6 +268,9 @@ export interface GameSettings {
   lootVolume: number;
   ambientEnabled: boolean;
   autoLegacyHex?: boolean;
+  autoHexEnabled?: boolean;
+  autoHexPrefs?: RuneId[];
+  autoHexMaxRerolls?: number;
   autoPickupEquip: boolean;
   autoSellRarities: Partial<Record<Rarity, boolean>>;
   autoSellKeepQuality: AutoSellKeepQuality;

@@ -1667,9 +1667,61 @@ export class CombatWorld {
   }
 
   private triggerRuneDraft(): void {
-    const choices = rollRuneChoices(this.activeRunes, 3, (this.stats.activeSetCounts.prism_set ?? 0) >= 6);
+    const isRainbow6 = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
+    const settings = this.save.settings;
+
+    // Silent Auto-Reroll + Preferred Augment Picker (zero popup, zero combat interruption!)
+    if (settings.autoHexEnabled) {
+      const prefs = (settings.autoHexPrefs ?? []).filter(
+        (id) => RUNE_DEFS[id] && (this.activeRunes[id] ?? 0) < RUNE_DEFS[id].maxStacks
+      );
+      const maxRerolls = Math.max(0, Math.min(200, Math.floor(settings.autoHexMaxRerolls ?? 30)));
+      const tierRank = (t: string) => (t === 'ancient' ? 3 : t === 'epic' ? 2 : 1);
+
+      let choices = rollRuneChoices(this.activeRunes, 3, isRainbow6);
+      if (choices.length === 0) return;
+
+      let rerollsUsed = 0;
+      let matched: RuneDef | undefined;
+
+      while (true) {
+        if (prefs.length > 0) {
+          matched = choices.find((c) => prefs.includes(c.id));
+          if (matched) break;
+        } else {
+          break;
+        }
+        if (rerollsUsed >= maxRerolls || (this.save.diamonds ?? 0) < 10) break;
+        this.save.diamonds = (this.save.diamonds ?? 0) - 10;
+        rerollsUsed += 1;
+        choices = rollRuneChoices(this.activeRunes, 3, isRainbow6);
+      }
+
+      const pick =
+        matched ??
+        [...choices].sort((a, b) => tierRank(b.tier) - tierRank(a.tier))[0];
+
+      // Engrave silently WITHOUT pausing or opening the draft modal!
+      this.chooseRune(pick.id);
+      if (matched) {
+        this.callbacks.onToast(
+          `🤖 自动命中偏好【${pick.name}】${rerollsUsed > 0 ? `（刷新 ${rerollsUsed} 次 · -${rerollsUsed * 10}💎）` : '（免刷新）'}`,
+          'legendary'
+        );
+      } else if (rerollsUsed > 0) {
+        this.callbacks.onToast(
+          `🤖 已自动刷新 ${rerollsUsed} 次未命中偏好，暂选【${pick.name}】`,
+          'info'
+        );
+      } else {
+        this.callbacks.onToast(`🤖 自动选取【${pick.name}】`, 'info');
+      }
+      return;
+    }
+
+    const choices = rollRuneChoices(this.activeRunes, 3, isRainbow6);
     if (choices.length === 0) return;
-    if (this.save.settings.autoLegacyHex && !choices.some(r => r.id.startsWith('prism_'))) {
+    if (settings.autoLegacyHex && !choices.some(r => r.id.startsWith('prism_'))) {
       this.chooseRune(choices[Math.floor(Math.random() * choices.length)].id);
       return;
     }

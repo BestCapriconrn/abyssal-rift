@@ -2045,6 +2045,41 @@ export class GameUI {
           ${renderBranch('c')}
         </div>
 
+        <!-- Dedicated Auto-Hextech Preference & Silent Auto-Reroll Panel (works in Camp & Dungeon!) -->
+        <section class="talent-tier-block" id="auto-hex-panel" style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <b style="color:#7dd3fc;">🤖 自动海克斯偏好与静默刷新（勾选后不弹窗、不打断战斗）</b>
+              <div style="font-size:11px;color:#94a3b8;">未刷到偏好时自动花 10 钻石刷新；已满层的海克斯自动禁用不可勾选。</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label style="font-size:11.5px;color:#e2e8f0;display:flex;align-items:center;gap:4px;">
+                单次最多刷新
+                <input id="auto-hex-max" type="number" min="0" max="200" step="1" value="${this.world.save.settings.autoHexMaxRerolls ?? 30}" style="width:58px;background:#0d1018;color:#ffd166;border:1px solid #8a6d42;padding:2px 5px;border-radius:3px;">
+                次
+              </label>
+              <button class="hud-btn" id="btn-auto-hex-toggle" style="border-color:${this.world.save.settings.autoHexEnabled ? '#2eff7a' : '#7c6544'};color:${this.world.save.settings.autoHexEnabled ? '#4ade80' : '#e2e8f0'};">
+                ${this.world.save.settings.autoHexEnabled ? '✦ 静默自动: 开启' : '⚙ 静默自动: 关闭'}
+              </button>
+              <button class="hud-btn" id="btn-auto-hex-prism" style="padding:4px 8px;font-size:11px;">全选棱彩</button>
+              <button class="hud-btn" id="btn-auto-hex-clear" style="padding:4px 8px;font-size:11px;">清空偏好</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto;padding-right:4px;">
+            ${[...getAllLolAugments(), RUNE_DEFS.prism_fury, RUNE_DEFS.prism_ward, RUNE_DEFS.prism_legion, RUNE_DEFS.prism_cataclysm, RUNE_DEFS.prism_haste, RUNE_DEFS.prism_reap]
+              .map((rd) => {
+                const cur = this.world.activeRunes[rd.id] ?? 0;
+                const maxed = cur >= rd.maxStacks;
+                const selected = !maxed && (this.world.save.settings.autoHexPrefs ?? []).includes(rd.id);
+                const tCol = rd.tier === 'ancient' ? '#f0abfc' : rd.tier === 'epic' ? '#fde047' : '#93c5fd';
+                return `<button type="button" class="hud-btn" data-pref-hex="${rd.id}" ${maxed ? 'disabled' : ''} style="padding:4px 8px;font-size:11px;opacity:${maxed ? 0.4 : 1};border-color:${selected ? '#2eff7a' : maxed ? '#334155' : 'rgba(182,142,84,0.38)'};background:${selected ? 'rgba(22,78,52,0.75)' : 'rgba(18,20,28,0.88)'};color:${maxed ? '#64748b' : tCol};" title="${rd.descPerStack(Math.min(rd.maxStacks, cur + 1))}">
+                  ${selected ? '✓ ' : ''}${rd.icon} ${rd.name.split(' · ')[0]} (${cur}/${rd.maxStacks})${maxed ? ' [满]' : ''}
+                </button>`;
+              })
+              .join('')}
+          </div>
+        </section>
+
         <!-- Permanent Out-of-Tower Blessings Showcase -->
         <div class="talent-tier-block" style="margin-top:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -2079,6 +2114,64 @@ export class GameUI {
     `;
 
     card.querySelector('#modal-close')?.addEventListener('click', () => this.closeModal());
+    card.querySelector('#btn-auto-hex-toggle')?.addEventListener('click', () => {
+      this.world.save.settings.autoHexEnabled = !this.world.save.settings.autoHexEnabled;
+      persistSaveData(this.world.save);
+      this.showToast(
+        this.world.save.settings.autoHexEnabled
+          ? '🤖 静默自动海克斯已开启（后续不再弹窗打断战斗）！'
+          : '⚙ 静默自动海克斯已关闭（恢复手动三选一）。'
+      );
+      this.onStateChanged();
+    });
+
+    card.querySelector('#auto-hex-max')?.addEventListener('change', (e) => {
+      const val = Math.floor((e.target as HTMLInputElement).valueAsNumber);
+      if (Number.isFinite(val) && val >= 0) {
+        this.world.save.settings.autoHexMaxRerolls = Math.min(200, val);
+        persistSaveData(this.world.save);
+      }
+    });
+
+    card.querySelector('#btn-auto-hex-prism')?.addEventListener('click', () => {
+      const allPrism = [
+        ...getAllLolAugments().filter((r) => r.tier === 'ancient'),
+        RUNE_DEFS.prism_fury,
+        RUNE_DEFS.prism_ward,
+        RUNE_DEFS.prism_legion,
+        RUNE_DEFS.prism_cataclysm,
+        RUNE_DEFS.prism_haste,
+        RUNE_DEFS.prism_reap,
+      ]
+        .filter((r) => (this.world.activeRunes[r.id] ?? 0) < r.maxStacks)
+        .map((r) => r.id);
+      this.world.save.settings.autoHexPrefs = allPrism;
+      persistSaveData(this.world.save);
+      this.showToast(`已勾选全部未满棱彩/虹冕海克斯（共 ${allPrism.length} 项）！`);
+      this.onStateChanged();
+    });
+
+    card.querySelector('#btn-auto-hex-clear')?.addEventListener('click', () => {
+      this.world.save.settings.autoHexPrefs = [];
+      persistSaveData(this.world.save);
+      this.showToast('已清空自动海克斯偏好列表。');
+      this.onStateChanged();
+    });
+
+    card.querySelectorAll<HTMLButtonElement>('[data-pref-hex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.dataset.prefHex as RuneId;
+        const rd = RUNE_DEFS[rid];
+        if (!rd || (this.world.activeRunes[rid] ?? 0) >= rd.maxStacks) return;
+        const prefs = (this.world.save.settings.autoHexPrefs ??= []);
+        const idx = prefs.indexOf(rid);
+        if (idx >= 0) prefs.splice(idx, 1);
+        else prefs.push(rid);
+        persistSaveData(this.world.save);
+        this.renderModal();
+      });
+    });
+
     card.querySelector<HTMLButtonElement>('#switch-specialization')!.onclick=()=>{
       if(this.world.mode!=='camp'||hero.level<12)return;
       hero.specialization=hero.specialization?undefined:SPECIALIZATIONS[hero.classId].id;
