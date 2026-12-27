@@ -204,6 +204,10 @@ const RAINBOW_UNIQUE_ASPECTS: ItemAspect[] = [
   { id: 'rainbow_rogue_volley', name: '虹彩 · 暗影连射', desc: '【箭幕】暴击伤害 +65%，总攻击力额外 +25%！' },
 ];
 
+export function rollRainbowUniqueAspect(): ItemAspect {
+  return pick(RAINBOW_UNIQUE_ASPECTS);
+}
+
 export function generateRainbowItem(heroLevel: number, forcedSlot?: EquipSlot, luckBonus = 0): Item {
   const slot = forcedSlot ?? pick(Object.keys(SLOT_LABELS) as EquipSlot[]);
   const piece = SET_DEFS.prism_set.pieces[slot];

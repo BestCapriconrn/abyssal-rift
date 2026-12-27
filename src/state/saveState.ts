@@ -1,6 +1,6 @@
 import { isArchiveRune } from '../data/runes';
 import { AccountSaveData, ClassId, GameSettings, HeroProfile } from '../types';
-import { generateItem } from '../data/items';
+import { generateItem, rollRainbowUniqueAspect } from '../data/items';
 
 const SAVE_KEY = 'abyssal_rift_save_v1';
 const CURRENT_SAVE_VERSION = 2;
@@ -185,12 +185,17 @@ export function loadSaveData(): AccountSaveData {
     parsed.inscriptionDust ??= 0;
     parsed.diamonds ??= 0;
     parsed.lastOnlineAt ??= Date.now();
-    const fixItem = (itm?: { icon?: string; rarity?: string; qualityTier?: string }) => {
+    let migratedRainbow = false;
+    const fixItem = (itm?: { icon?: string; rarity?: string; qualityTier?: string; aspect?: unknown }) => {
       if (!itm) return;
       if (itm.icon === '🪄') itm.icon = '🔮';
       if (itm.icon === '🪓') itm.icon = '⚒️';
-      if ((itm.rarity === 'mythic' || itm.rarity === 'set') && !itm.qualityTier) {
+      if ((itm.rarity === 'mythic' || itm.rarity === 'set' || itm.rarity === 'rainbow') && !itm.qualityTier) {
         itm.qualityTier = 'normal';
+      }
+      if (itm.rarity === 'rainbow' && !itm.aspect) {
+        itm.aspect = rollRainbowUniqueAspect();
+        migratedRainbow = true;
       }
     };
     parsed.sharedStash?.forEach(fixItem);
@@ -231,6 +236,9 @@ export function loadSaveData(): AccountSaveData {
       Object.values(h.equipped).forEach(fixItem);
       h.backpack?.forEach(fixItem);
     });
+    if (migratedRainbow) {
+      persistSaveData(parsed);
+    }
     return parsed;
   } catch {
     return createDefaultSave();
