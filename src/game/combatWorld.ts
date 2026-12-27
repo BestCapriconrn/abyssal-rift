@@ -935,7 +935,8 @@ export class CombatWorld {
     else if (prism >= 2) cap += 1;
     cap += (this.activeRunes.archive_lol_astral_legion ?? 0) * 2;
     cap += this.activeRunes.archive_lol_soul_bond ?? 0;
-    return Math.min(12, cap);
+    cap += this.activeRunes.prism_legion ?? 0;
+    return Math.min(14, cap);
   }
 
   private buildFamiliarMesh(): { grp: THREE.Group; rig: MonsterRig } {
@@ -999,6 +1000,10 @@ export class CombatWorld {
     }
     if ((r.archive_lol_spirit_banner ?? 0) > 0) {
       dmgMult += 0.3 * (r.archive_lol_spirit_banner ?? 0);
+      auraCount++;
+    }
+    if ((r.prism_legion ?? 0) > 0) {
+      dmgMult += 0.45 * (r.prism_legion ?? 0);
       auraCount++;
     }
     return { dmgMult, rateMult, auraCount };
@@ -2880,6 +2885,7 @@ export class CombatWorld {
     if ((this.stats.activeSetCounts.sorc_talrasha ?? 0) >= 4) m += 0.8;
     if ((this.stats.activeSetCounts.rogue_shadow ?? 0) >= 4) m += 0.9;
     if ((this.stats.activeSetCounts.barb_growth ?? 0) >= 4) m += 0.6;
+    m += (this.activeRunes.prism_cataclysm ?? 0) * 0.45;
     return m;
   }
 
@@ -3035,6 +3041,10 @@ export class CombatWorld {
     const giantSlayerStacks = this.activeRunes.giant_slayer ?? 0;
     if (giantSlayerStacks > 0 && (m.isElite || m.isBoss)) {
       mult *= 1 + giantSlayerStacks * 0.22;
+    }
+    const prismReapStacks = this.activeRunes.prism_reap ?? 0;
+    if (prismReapStacks > 0 && (m.isElite || m.isBoss)) {
+      mult *= 1 + prismReapStacks * 0.30;
     }
 
     // 6-piece Evolving Growth Set independent Boss damage bonus (+40%)!
@@ -4744,19 +4754,37 @@ export class CombatWorld {
           (this.stats.talents.sorc_star_link ?? 0) * 0.1 +
           (this.stats.talents.sorc_cosmos_mind ?? 0) * 0.06;
         const dmg = this.stats.atk * 2.35 * this.stats.coreDmgMult * starSetBonus * teamAura.dmgMult * talentScale;
-        this.spawnPlayerProjectile({
-          origin,
-          dir: target.pos.clone().sub(origin).setY(0).normalize(),
-          homing: true,
-          speed: 17,
-          damage: dmg,
-          radius: 0.38,
-          life: 1.4,
-          pierce: 2,
-          explosiveRadius: isPrismatic ? 2.5 : 1.85,
-          colorHex: isPrismatic ? 0xe879f9 : teamAura.auraCount > 0 ? 0xa78bfa : 0x38bdf8,
-          kind: 'orb',
-        });
+        const baseDir = target.pos.clone().sub(origin).setY(0).normalize();
+        const extraProj = isPrismatic ? Math.min(3, this.activeRunes.multi_proj ?? 0) : 0;
+        const orbCount = 1 + extraProj;
+        const inheritGravity = isPrismatic && (this.activeRunes.gravity_vortex ?? 0) > 0;
+        for (let i = 0; i < orbCount; i++) {
+          const spread = (i - (orbCount - 1) / 2) * 0.2;
+          const dir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+          this.spawnPlayerProjectile({
+            origin,
+            dir,
+            homing: true,
+            speed: 17,
+            damage: dmg,
+            radius: 0.38,
+            life: 1.4,
+            pierce: 2 + (isPrismatic ? (this.activeRunes.pierce_prism ?? 0) : 0),
+            explosiveRadius: isPrismatic ? 2.5 : 1.85,
+            gravityPull: i === 0 && inheritGravity,
+            colorHex: isPrismatic ? 0xe879f9 : teamAura.auraCount > 0 ? 0xa78bfa : 0x38bdf8,
+            kind: 'orb',
+          });
+        }
+        // Rainbow 6pc: Summons inherit Hero's Hextech procs (Chain Lightning, Meteor Shower, etc.)!
+        if (isPrismatic) {
+          if ((this.activeRunes.chain_thunder ?? 0) > 0 && Math.random() < 0.45) {
+            this.triggerChainLightning(target, 3, 1.35 * (this.activeRunes.chain_thunder ?? 1));
+          }
+          if ((this.activeRunes.meteor_shower ?? 0) > 0 && Math.random() < 0.28) {
+            this.spawnPlayerMeteor(target.pos.clone(), 0xe879f9, dmg * 1.45);
+          }
+        }
         if (hasSoulBond) {
           this.hp = Math.min(this.stats.maxHp, this.hp + Math.round(this.stats.maxHp * 0.015));
           this.applyMonsterDebuff(target, 'burn', 1);

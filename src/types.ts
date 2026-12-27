@@ -194,7 +194,7 @@ export type RuneId =
   | 'treasure_greed'
   | `archive_card_${number}`
   | `archive_lol_${string}`
-  | 'primal_omen' | 'prism_fury' | 'prism_ward' | 'archive_cull' | 'archive_stride' | 'archive_tempo';
+  | 'primal_omen' | 'prism_fury' | 'prism_ward' | 'prism_legion' | 'prism_cataclysm' | 'prism_haste' | 'prism_reap' | 'archive_cull' | 'archive_stride' | 'archive_tempo';
 
 export type RuneCategory = '技能异变' | '进攻法则' | '破境杀戮' | '不朽守护' | '太古寻宝';
 

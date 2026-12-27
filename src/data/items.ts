@@ -1282,6 +1282,9 @@ export function computeHeroStats(
   if (prism >= 4) coreDmgMult += 1;
   coreDmgMult += (hero.permanentRunes?.prism_fury ?? 0)*0.35;
   pctHp += (hero.permanentRunes?.prism_ward ?? 0)*0.40;
+  atkSpeed += (hero.permanentRunes?.prism_haste ?? 0)*0.22;
+  cdr += (hero.permanentRunes?.prism_haste ?? 0)*0.10;
+  dropBonus += (hero.permanentRunes?.prism_reap ?? 0)*45;
   const pet = hero.activePet;
   if (hero.level >= 50 && pet && hero.pets?.[pet]) pctAtk += PETS[pet].bonus * hero.pets[pet]!;
   if (aspects.has('mythic_hellfire_crown')) pctAtk += 0.35;

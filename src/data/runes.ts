@@ -28,6 +28,22 @@ export const RUNE_DEFS: Record<RuneId, RuneDef> = {
     id: 'prism_ward', name: '虹心庇护 · Prismatic Aegis', category: '不朽守护', icon: '💎', tier: 'ancient', maxStacks: 5,
     descPerStack: (s) => `最大生命永久 +${40 * s}%。`,
   },
+  prism_legion: {
+    id: 'prism_legion', name: '虹冕统御 · Prismatic Legion', category: '技能异变', icon: '👑', tier: 'ancient', maxStacks: 5,
+    descPerStack: (s) => `召唤仆从上限永久 +${s}，所有召唤物伤害永久 +${45 * s}%（虹冕 6 件套可继承主人海克斯特效）！`,
+  },
+  prism_cataclysm: {
+    id: 'prism_cataclysm', name: '七曜天劫 · Prismatic Cataclysm', category: '破境杀戮', icon: '🌈', tier: 'ancient', maxStacks: 5,
+    descPerStack: (s) => `所有异常反应（爆燃/剧毒溃散/大出血/雷爆/碎冰）伤害永久 +${45 * s}%！`,
+  },
+  prism_haste: {
+    id: 'prism_haste', name: '极昼星轨 · Prismatic Haste', category: '进攻法则', icon: '✨', tier: 'ancient', maxStacks: 5,
+    descPerStack: (s) => `攻击速度永久 +${22 * s}%，冷却缩减额外 +${10 * s}%！`,
+  },
+  prism_reap: {
+    id: 'prism_reap', name: '棱晶死兆 · Prismatic Reaper', category: '太古寻宝', icon: '☠️', tier: 'ancient', maxStacks: 5,
+    descPerStack: (s) => `对精英与首领独立增伤永久 +${30 * s}%，寻宝爆率 +${45 * s}%！`,
+  },
 
   // ===== Internal Compat Aliases (never drafted directly; all drafts use archive_lol_*) =====
   multi_proj: { id: 'multi_proj', name: '双生齐射', category: '技能异变', icon: '🔱', tier: 'ancient', maxStacks: 8, descPerStack: (s) => `投射物数量 +${s}` },
@@ -276,9 +292,14 @@ export function rollRuneChoices(
   }
 
   if (rainbow && count > 0) {
-    const special = [RUNE_DEFS.prism_fury, RUNE_DEFS.prism_ward].filter(
-      (r) => (currentStacks[r.id] ?? 0) < r.maxStacks
-    );
+    const special = [
+      RUNE_DEFS.prism_fury,
+      RUNE_DEFS.prism_ward,
+      RUNE_DEFS.prism_legion,
+      RUNE_DEFS.prism_cataclysm,
+      RUNE_DEFS.prism_haste,
+      RUNE_DEFS.prism_reap,
+    ].filter((r) => (currentStacks[r.id] ?? 0) < r.maxStacks);
     if (special.length) {
       picked.splice(0, picked.length >= count ? 1 : 0, special[Math.floor(Math.random() * special.length)]);
     }
