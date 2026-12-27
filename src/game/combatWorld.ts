@@ -998,7 +998,10 @@ export class CombatWorld {
 
   private clearStageEntities(): void {
     for (const f of this.familiars) {
-      if (f.mesh) this.renderer.dynamicGroup.remove(f.mesh);
+      if (f.mesh) {
+        this.renderer.dynamicGroup.remove(f.mesh);
+        disposeOwned(f.mesh);
+      }
     }
     this.familiars = [];
     this.weaponRhythm = 0;
@@ -2238,8 +2241,12 @@ export class CombatWorld {
       if ((this.stats.talents.sorc_key_familiars ?? 0) > 0) {
         const maxCap = this.getMaxFamiliars();
         if (this.familiars.length >= maxCap) {
-          const oldest = this.familiars.shift();
-          if (oldest?.mesh) this.renderer.dynamicGroup.remove(oldest.mesh);
+          // Do NOT kill & respawn existing minions! Refresh the oldest one's duration smoothly in place!
+          const oldest = this.familiars.reduce((a, b) => (a.expires <= b.expires ? a : b));
+          oldest.expires = this.animClock + 10.0;
+          this.vfx.spawnShockwave(oldest.pos, 1.55, 0x818cf8, 0.24, true);
+          this.sound.playArcane();
+          return;
         }
         const { grp, rig } = this.buildFamiliarMesh();
         const spreadAng = (this.familiars.length * 1.9) + Math.random() * 0.4;
@@ -2568,8 +2575,14 @@ export class CombatWorld {
     }
 
     if (auto.core && this.cooldowns.core <= 0 && this.resource >= this.coreResourceCost) {
+      const isSummonBuild =
+        this.hero.classId === 'sorcerer' && (this.stats.talents.sorc_key_familiars ?? 0) > 0;
+      const needsSummon =
+        !isSummonBuild ||
+        this.familiars.length < this.getMaxFamiliars() ||
+        this.familiars.some((f) => f.expires - this.animClock < 3.5);
       const coreRange = this.hero.classId === 'barbarian' && !this.hero.specialization ? 3.5 : 11.5;
-      if (bestD <= coreRange) {
+      if (needsSummon && bestD <= coreRange) {
         this.castCore();
         return;
       }
@@ -4625,6 +4638,7 @@ export class CombatWorld {
         keepFamiliars.push(f);
       } else if (f.mesh) {
         this.renderer.dynamicGroup.remove(f.mesh);
+        disposeOwned(f.mesh);
       }
     }
     this.familiars = keepFamiliars;
