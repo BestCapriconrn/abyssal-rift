@@ -244,50 +244,26 @@ export function archiveChoice(excluded: RuneId[]): RuneDef | undefined {
   const pool = getAllLolAugments().filter((r) => !excluded.includes(r.id));
   if (pool.length === 0) return undefined;
   const roll = Math.random();
-  const tier = roll < 0.56 ? 'rare' : roll < 0.86 ? 'epic' : 'ancient';
+  const tier = roll < 0.60 ? 'rare' : roll < 0.90 ? 'epic' : 'ancient';
   const matches = pool.filter((r) => r.tier === tier);
   const eligible = matches.length ? matches : pool;
   return eligible[Math.floor(Math.random() * eligible.length)];
 }
 
-/** Daily Monthly Card / Premium Monthly Card / Shop Blind Box roll! */
-export function rollBlindBoxAugment(isPremium: boolean, excluded: RuneId[] = []): RuneDef {
-  const all = getAllLolAugments();
-  const unowned = all.filter((r) => !excluded.includes(r.id));
-  const pool = unowned.length > 0 ? unowned : all;
-
-  const roll = Math.random();
-  const tier: RuneDef['tier'] = isPremium
-    ? roll < 0.5 ? 'ancient' : 'epic'
-    : roll < 0.14 ? 'ancient' : roll < 0.48 ? 'epic' : 'rare';
-
-  const matches = pool.filter((r) => r.tier === tier);
-  const eligible = matches.length > 0 ? matches : pool;
-  return eligible[Math.floor(Math.random() * eligible.length)];
+export function ordinaryRunePool(rainbow = false): RuneDef[] {
+  return Object.values(RUNE_DEFS).filter(rune =>
+    !rune.id.startsWith('archive_') && (rainbow || !rune.id.startsWith('prism_'))
+  );
 }
 
-export function rollGuaranteedPrismaticAugment(excluded: RuneId[] = []): RuneDef {
-  const all = getAllLolAugments().filter((r) => r.tier === 'ancient');
-  const unowned = all.filter((r) => !excluded.includes(r.id));
-  const pool = unowned.length > 0 ? unowned : all;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-/**
- * ALL dungeon modes (Rift / Sanctum / Boss Raid / Rainbow) now draft strictly from the LOL Hextech pool!
- */
 export function rollRuneChoices(
   currentStacks: Partial<Record<RuneId, number>>,
   count = 3,
   rainbow = false
 ): RuneDef[] {
-  let available = getAllLolAugments().filter(
-    (r) => (currentStacks[r.id] ?? 0) < r.maxStacks
+  const available = ordinaryRunePool(false).filter(
+    rune => (currentStacks[rune.id] ?? 0) < rune.maxStacks
   );
-  // Never run dry even if a player maxes all 87 augments — fall back to full pool so upgrades always stay fun!
-  if (available.length === 0) {
-    available = getAllLolAugments();
-  }
   const picked: RuneDef[] = [];
   const usedCats = new Set<string>();
 

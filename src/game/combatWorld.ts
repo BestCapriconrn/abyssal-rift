@@ -42,9 +42,8 @@ import {
 import {
   ARCHIVE_EFFECTS,
   archiveChoice,
+  ordinaryRunePool,
   isArchiveRune,
-  rollBlindBoxAugment,
-  rollGuaranteedPrismaticAugment,
   RUNE_DEFS,
   rollRuneChoices,
 } from '../data/runes';
@@ -177,9 +176,15 @@ interface Projectile {
   familiar?: boolean;
   homingTarget?: MonsterEntity;
   retargetAt?: number;
+  damageSource?: DamageSource;
 }
 
+type DamageSource = 'hero' | 'familiar' | 'pet' | 'effect';
+const TRAINING_TEST_SECONDS = 10;
+
 interface GroundHazard {
+  damageSource?: DamageSource;
+  breakBoss?: MonsterEntity;
   pos: THREE.Vector3;
   radius: number;
   delay: number;
@@ -209,6 +214,8 @@ export interface MonsterEntity {
   radius: number;
   attackCd: number;
   raidRole?: 'fire' | 'void';
+  breakUntil?: number;
+  breakAttackAt?: number;
   specialCd: number;
   hitFlash: number;
   chillTimer: number;
@@ -422,11 +429,41 @@ export class CombatWorld {
   private awakenUntil = 0;
   private trueshotReady = 0;
   private bladeWaltzReady = 0;
-  private rainbowPity = 0;
+
   private laserReady = 0;
   private cerberus = {actor:0,hits:0,attacks:0,until:0,markedUntil:0,lastAttack:0};
   private weaponRhythm = 0;
   private attackSerial = 0;
+
+  private trainingClock = 0;
+  private trainingTest: { start: number; damage: Record<DamageSource, number>; saved: boolean } | null = null;
+
+  public resetTrainingTest(): void {
+    this.trainingClock = 0;
+    this.trainingTest = null;
+  }
+
+  public isNearTrainingCourt(): boolean {
+    const court = this.mode === 'camp' ? this.stations.find(station => station.id === 'training') : undefined;
+    return !!court && this.heroPos.distanceToSquared(court.pos) <= 49;
+  }
+
+  public getTrainingStatus() {
+    const test = this.trainingTest;
+    if (!test) return null;
+    const elapsed = Math.min(TRAINING_TEST_SECONDS, this.trainingClock - test.start);
+    const total = Object.values(test.damage).reduce((sum, damage) => sum + damage, 0);
+    return { ...test.damage, total, elapsed, duration: TRAINING_TEST_SECONDS, complete: elapsed >= TRAINING_TEST_SECONDS };
+  }
+
+  private recordTrainingHit(source: DamageSource, damage: number): void {
+    const test = this.trainingTest ??= {
+      start: this.trainingClock,
+      damage: { hero: 0, familiar: 0, pet: 0, effect: 0 },
+      saved: false,
+    };
+    if (this.trainingClock - test.start < TRAINING_TEST_SECONDS) test.damage[source] += damage;
+  }
 
   public archiveRun: RuneId[] = [];
   public archiveDraft: RuneDef[] = [];
@@ -562,17 +599,17 @@ export class CombatWorld {
     }
   }
 
-  public recomputeStats(healToFull = false): void {
-    const r = this.effectiveRunes = { ...this.hero.permanentRunes };
+  private getLoadoutRunes(hero: HeroProfile) {
+    const r = { ...hero.permanentRunes };
     // Expand ARCHIVE_EFFECTS for ALL permanent LOL Hextech augments (not just hex_archive / seals!)
-    for (const [id, count] of Object.entries(this.hero.permanentRunes ?? {}) as [RuneId, number][]) {
+    for (const [id, count] of Object.entries(hero.permanentRunes ?? {}) as [RuneId, number][]) {
       if (!count || count <= 0) continue;
       const underlying = ARCHIVE_EFFECTS[id];
       if (underlying) {
         r[underlying] = Math.min(RUNE_DEFS[underlying].maxStacks, (r[underlying] ?? 0) + count);
       }
     }
-    const seals = [...Object.values(this.hero.equipped).map(item => item?.archiveSeal), this.hero.wing?.archiveSeal];
+    const seals = [...Object.values(hero.equipped).map(item => item?.archiveSeal), hero.wing?.archiveSeal];
     const cards = this.biome === 'hex_archive' ? [...this.archiveRun, ...seals] : seals;
     for (const id of cards) {
       if (!id || !isArchiveRune(id)) continue;
@@ -582,6 +619,10 @@ export class CombatWorld {
         r[underlying] = Math.min(RUNE_DEFS[underlying].maxStacks, (r[underlying] ?? 0) + 1);
       }
     }
+    return r;
+  }
+
+  private computeLoadoutStats(hero: HeroProfile, r: Partial<Record<RuneId, number>>) {
     const frenzyActive = this.buffFrenzyTimer > 0 ? r.combo_frenzy ?? 0 : 0;
     const barrierAtkBonus = this.barrier > 0 ? (r.sacred_barrier ?? 0) * 0.16 : 0;
 
@@ -600,8 +641,8 @@ export class CombatWorld {
       pctArmor: (r.iron_fortress ?? 0) * 0.35,
       dropBonus:
         (r.treasure_greed ?? 0) * 38 +
-        (this.hero.level >= 50 && this.hero.activePet === 'star' && (this.hero.pets?.star ?? 0) > 0
-          ? 8 + (this.hero.pets!.star ?? 1) * 3
+        (hero.level >= 50 && hero.activePet === 'star' && (hero.pets?.star ?? 0) > 0
+          ? 8 + (hero.pets?.star ?? 1) * 3
           : 0),
       coreDmg: (r.core_overdrive ?? 0) * 0.28,
       archiveTempo: r.archive_tempo ?? 0,
@@ -616,8 +657,24 @@ export class CombatWorld {
       coreCostRed: (r.core_overdrive ?? 0) * 0.06,
       ultDmg: (r.ult_cataclysm ?? 0) * 0.4,
     };
+    return computeHeroStats(hero, runeBonuses);
+  }
+
+  public previewEquipment(item: Item) {
+    const hero = {
+      ...this.hero,
+      equipped: structuredClone({ ...this.hero.equipped, [item.slot]: item }),
+      shrine: structuredClone(this.hero.shrine),
+    };
+    const runes = this.getLoadoutRunes(hero);
+    const stats = this.computeLoadoutStats(hero, runes);
+    return {stats, familiarCap: this.getMaxFamiliars(stats, runes)};
+  }
+
+  public recomputeStats(healToFull = false): void {
     const prevMax = this.stats?.maxHp ?? 1;
-    this.stats = computeHeroStats(this.hero, runeBonuses);
+    this.effectiveRunes = this.getLoadoutRunes(this.hero);
+    this.stats = this.computeLoadoutStats(this.hero, this.effectiveRunes);
     if (healToFull) {
       this.hp = this.stats.maxHp;
     } else {
@@ -823,6 +880,7 @@ export class CombatWorld {
       const dir = new THREE.Vector3().subVectors(nearest.pos, pet.pos).normalize();
       this.spawnPlayerProjectile({
         origin: pet.pos.clone(),
+        damageSource: 'pet',
         dir,
         speed: 16.5,
         damage: this.stats.atk * (1.2 + petLv * 0.18),
@@ -857,6 +915,7 @@ export class CombatWorld {
         );
         this.spawnPlayerProjectile({
           origin: pet.pos.clone(),
+          damageSource: 'pet',
           dir,
           speed: 18,
           damage: this.stats.atk * (0.95 + petLv * 0.14),
@@ -875,7 +934,7 @@ export class CombatWorld {
       for (const m of [...this.monsters]) {
         if (m.pos.distanceTo(nearest.pos) <= r + m.radius) {
           m.petShredUntil = this.animClock + 5.0;
-          this.damageMonster(m, this.stats.atk * (2.2 + petLv * 0.28), 0.1, false);
+          this.damageMonster(m, this.stats.atk * (2.2 + petLv * 0.28), 0.1, false, undefined, 'pet');
         }
       }
     } else if (pet.id === 'chimera') {
@@ -890,7 +949,7 @@ export class CombatWorld {
             m.rig.root.position.copy(m.pos);
           }
           m.chillTimer = Math.max(m.chillTimer, 3.0);
-          this.damageMonster(m, this.stats.atk * (1.9 + petLv * 0.25), 0.08, false);
+          this.damageMonster(m, this.stats.atk * (1.9 + petLv * 0.25), 0.08, false, undefined, 'pet');
         }
       }
     }
@@ -938,17 +997,13 @@ export class CombatWorld {
     return Math.max(100, Math.round(this.stats.maxHp * 0.85 * cosmosBonus * bannerBonus * mountainBonus * aspectBonus));
   }
 
-  private getMaxFamiliars(): number {
-    let cap = 3;
-    const prism = this.stats.activeSetCounts.prism_set ?? 0;
-    if (prism >= 6) cap += 4;
-    else if (prism >= 4) cap += 2;
-    else if (prism >= 2) cap += 1;
-    cap += (this.activeRunes.archive_lol_astral_legion ?? 0) * 2;
-    cap += this.activeRunes.archive_lol_soul_bond ?? 0;
-    cap += this.activeRunes.prism_legion ?? 0;
-    if (this.stats.aspects.has('rainbow_sorc_summon')) cap += 1;
-    return Math.min(15, cap);
+  public getMaxFamiliars(stats = this.stats, runes = this.activeRunes): number {
+    if (this.hero.classId !== 'sorcerer' || !stats.talents.sorc_key_familiars) return 0;
+    const prism = stats.activeSetCounts.prism_set ?? 0;
+    const setBonus = prism >= 6 ? 4 : prism >= 4 ? 2 : prism >= 2 ? 1 : 0;
+    return Math.min(15, 3 + setBonus + (runes.archive_lol_astral_legion ?? 0) * 2 +
+      (runes.archive_lol_soul_bond ?? 0) + (runes.prism_legion ?? 0) +
+      Number(stats.aspects.has('rainbow_sorc_summon')));
   }
 
   private buildFamiliarMesh(): { grp: THREE.Group; rig: MonsterRig } {
@@ -1101,31 +1156,21 @@ export class CombatWorld {
     this.callbacks.onStateChanged();
   }
 
-  public grantBlindBoxAugment(isPremium: boolean, guaranteedPrismatic = false, claimSlot?: 'monthly' | 'premium'): RuneDef {
-    const owned = Object.keys(this.hero.permanentRunes ?? {}) as RuneId[];
-    const picked = guaranteedPrismatic
-      ? rollGuaranteedPrismaticAugment(owned)
-      : rollBlindBoxAugment(isPremium, owned);
-
-    this.hero.permanentRunes ??= {};
-    this.hero.permanentRunes[picked.id] = (this.hero.permanentRunes[picked.id] ?? 0) + 1;
-    const disc = (this.hero.archiveDiscovered ??= []);
-    if (!disc.includes(picked.id)) disc.push(picked.id);
-
-    if (claimSlot === 'monthly') {
-      this.save.monthlyBoxClaimDate = todayDateKey();
-    } else if (claimSlot === 'premium') {
-      this.save.premiumBoxClaimDate = todayDateKey();
-    }
-
-    this.recomputeStats(false);
-    this.sound.playLootBeam(picked.tier === 'ancient' ? 'set' : picked.tier === 'epic' ? 'legendary' : 'rare');
+  public claimSupplyBox(premium: boolean): void {
+    const bonuses = getCardBonuses(this.save);
+    if (!(premium ? bonuses.canClaimPremiumBox : bonuses.canClaimMonthlyBox)) return;
+    if (premium) this.save.premiumBoxClaimDate = todayDateKey();
+    else this.save.monthlyBoxClaimDate = todayDateKey();
+    this.save.ore += premium ? 120 : 60;
+    this.save.petCrystals = (this.save.petCrystals ?? 0) + (premium ? 12 : 6);
+    this.save.ascensionStones = (this.save.ascensionStones ?? 0) + (premium ? 3 : 1);
     persistSaveData(this.save);
+    this.callbacks.onToast('补给已领取 · 强化石、宠物晶石与升华石');
     this.callbacks.onStateChanged();
-    return picked;
   }
 
   public enterCamp(): void {
+    this.resetTrainingTest();
     this.clearStageEntities();
     this.archiveRun = [];
     this.archiveDraft = [];
@@ -1313,7 +1358,7 @@ export class CombatWorld {
     const line=new THREE.Mesh(new THREE.RingGeometry(1.57,1.64,12),new THREE.MeshBasicMaterial({color:0xd4a764,side:THREE.DoubleSide}));
     line.rotation.x=-Math.PI/2;line.position.y=.12;court.add(line);
     const dummyPosition=new THREE.Vector3(-8.6,0,11.8);
-    this.addStation({id:'training',title:'演武场 · 试炼木桩',subtitle:'在这里测试伤害和技能连续命中',pos:dummyPosition.clone(),radius:1.8,mesh:court});
+    this.addStation({id:'training',title:'演武场 · 试炼木桩',subtitle:'点击前往 · 首次命中开始测伤',pos:dummyPosition.clone(),radius:1.8,mesh:court});
     dummyRig.root.position.copy(dummyPosition);
     this.renderer.dynamicGroup.add(dummyRig.root);
     this.monsters.push({
@@ -1340,6 +1385,12 @@ export class CombatWorld {
     });
 
     this.callbacks.onStateChanged();
+  }
+
+  public enterHexArchive(): void {
+    if (this.mode === 'camp' && this.hero.level >= 50 && !this.paused) {
+      this.startExpedition('rift', 1, false, false, true);
+    }
   }
 
   public startRift(floor?: number, continueFromPrevFloor = false): void {
@@ -1540,7 +1591,13 @@ export class CombatWorld {
 
   private activateStation(id: StationActionId): void {
     if (this.paused) return;
-    if(id==='training'){this.callbacks.onToast('对木桩施放技能可测试伤害和连击。');return;}
+    if (id === 'training') {
+      if (this.mode !== 'camp') return;
+      this.heroPos.copy(this.clampToArena(new THREE.Vector3(-7.1, 0, 10.1)));
+      this.heroRig.root.position.copy(this.heroPos);
+      this.resetTrainingTest();
+      return;
+    }
     if (id === 'rift_portal') {
       this.sound.playDash();
       this.startRift(undefined, false);
@@ -1560,7 +1617,7 @@ export class CombatWorld {
     } else if (id === 'rainbow_portal' && this.stations.some(st=>st.id===id)) {
       this.startExpedition('boss_raid',this.riftFloor,true,true);
 	} else if (id === 'hex_archive_portal' && this.mode === 'camp' && this.hero.level >= 50) {
-      this.startExpedition('rift', 1, false, false, true);
+      this.enterHexArchive();
     } else if (id === 'pet_keeper' && this.mode === 'camp') {
       this.callbacks.onOpenPets();
     } else if (id === 'blacksmith') {
@@ -1601,7 +1658,7 @@ export class CombatWorld {
   }
 
   public rerollArchive(index:number):void {
-    if (!this.archiveDraft[index] || this.archiveRerolled.has(index)) return;
+    if (this.biome !== 'hex_archive' || !this.archiveDraft[index] || this.archiveRerolled.has(index)) return;
     const pick = archiveChoice([...this.archiveRun,...this.archiveDraft.map(r=>r.id)]);
     if (!pick) return;
     this.archiveRerolled.add(index);
@@ -1610,13 +1667,15 @@ export class CombatWorld {
   }
 
   public rerollNormalRuneDraft(cost = 10): boolean {
+    if (this.biome === 'hex_archive') return false;
+    const choices = rollRuneChoices(this.activeRunes, 3, (this.stats.activeSetCounts.prism_set ?? 0) >= 6);
+    if (!choices.length) return false;
     if ((this.save.diamonds ?? 0) < cost) {
       this.callbacks.onToast(`💎 钻石不足！刷新海克斯需要 ${cost} 钻石。`, 'warn');
       return false;
     }
     this.save.diamonds = (this.save.diamonds ?? 0) - cost;
     persistSaveData(this.save);
-    const choices = rollRuneChoices(this.activeRunes, 3, (this.stats.activeSetCounts.prism_set ?? 0) >= 6);
     if (choices.length > 0) {
       this.callbacks.onPromptRuneChoices(choices);
       this.callbacks.onToast(`🔄 消耗 ${cost} 钻石，已刷新一组新海克斯！`, 'info');
@@ -1635,11 +1694,8 @@ export class CombatWorld {
 
   public chooseRune(runeId: RuneId): void {
     // Only treat as a temporary single-run Hex Archive draft when actually inside hex_archive with an active draft
-    if (this.archiveDraft.length > 0 && isArchiveRune(runeId)) {
-      if (!this.archiveDraft.some(card => card.id === runeId)) {
-        this.paused = false;
-        return;
-      }
+    if (this.biome === 'hex_archive') {
+      if (!this.archiveDraft.some(card => card.id === runeId)) return;
       if (runeId === 'archive_lol_pandora') {
         const jackpot = Object.values(RUNE_DEFS).filter(r => r.id.startsWith('archive_lol_') && r.tier === 'ancient' && r.id !== runeId);
         const upgraded: RuneId[] = [];
@@ -1658,8 +1714,9 @@ export class CombatWorld {
       return;
     }
 
-    // Normal Rift / Boss Raid / Sanctum: permanently engrave ANY selected LOL Hextech Augment!
+    if (isArchiveRune(runeId) || !RUNE_DEFS[runeId]) return;
     const legacy = this.hero.permanentRunes ??= {};
+    if ((legacy[runeId] ?? 0) >= RUNE_DEFS[runeId].maxStacks) return;
     legacy[runeId] = (legacy[runeId] ?? 0) + 1;
     if (runeId === 'phoenix_rebirth' || ARCHIVE_EFFECTS[runeId] === 'phoenix_rebirth') {
       this.phoenixChargesLeft += 1;
@@ -1671,7 +1728,7 @@ export class CombatWorld {
     persistSaveData(this.save);
     this.sound.playLevelUp();
     this.vfx.spawnShockwave(this.heroPos, 3.5, 0x38f2ff, 0.35);
-    this.callbacks.onToast('✨ LOL 海克斯已永久铭刻于角色灵魂，出塔后依然永久生效！', 'legendary');
+    this.callbacks.onToast('经典赐福已生效，可带出副本。', 'legendary');
     this.callbacks.onStateChanged();
   }
 
@@ -1681,9 +1738,9 @@ export class CombatWorld {
 
     // Silent Auto-Reroll + Preferred Augment Picker (zero popup, zero combat interruption!)
     if (settings.autoHexEnabled) {
-      const prefs = (settings.autoHexPrefs ?? []).filter(
-        (id) => RUNE_DEFS[id] && (this.activeRunes[id] ?? 0) < RUNE_DEFS[id].maxStacks
-      );
+      const available = new Set(ordinaryRunePool(isRainbow6)
+        .filter(rune => (this.activeRunes[rune.id] ?? 0) < rune.maxStacks).map(rune => rune.id));
+      const prefs = (settings.autoHexPrefs ?? []).filter(id => available.has(id));
       const maxRerolls = Math.max(0, Math.min(200, Math.floor(settings.autoHexMaxRerolls ?? 30)));
       const tierRank = (t: string) => (t === 'ancient' ? 3 : t === 'epic' ? 2 : 1);
 
@@ -2765,7 +2822,7 @@ export class CombatWorld {
     }
   }
 
-  private spawnPlayerMeteor(target: THREE.Vector3, colorHex = 0xff5500, customDmg?: number, delay = 0.52): void {
+  private spawnPlayerMeteor(target: THREE.Vector3, colorHex = 0xff5500, customDmg?: number, delay = 0.52, damageSource?: DamageSource): void {
     const ringMesh = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(colorHex, 0.8));
     ringMesh.scale.setScalar(3.4);
     ringMesh.position.set(target.x, 0.05, target.z);
@@ -2782,6 +2839,7 @@ export class CombatWorld {
       maxDelay: delay,
       damage: customDmg ?? this.stats.atk * 2.6,
       fromPlayer: true,
+      damageSource,
       colorHex,
       ringMesh,
       fillMesh,
@@ -2829,6 +2887,7 @@ export class CombatWorld {
     basicAttack?: number;
     kind?: 'orb' | 'arrow' | 'blade' | 'wave' | 'default';
     familiarTarget?: MonsterEntity;
+    damageSource?: DamageSource;
   }): Projectile {
     const kind =
       opts.kind ??
@@ -2916,6 +2975,7 @@ export class CombatWorld {
       homing: opts.homing,
       familiar: !!opts.familiarTarget,
       homingTarget: opts.familiarTarget,
+      damageSource: opts.damageSource ?? (opts.familiarTarget ? 'familiar' : undefined),
       colorHex: opts.colorHex,
       basicAttack:opts.basicAttack,
       chill: opts.frost || (this.activeRunes.frost_chill ?? 0) > 0 || (this.stats.talents.sorc_key_zero ?? 0) > 0,
@@ -3079,13 +3139,13 @@ export class CombatWorld {
     rawDmg: number,
     bonusCritRate = 0,
     allowProcs = true,
-    basicAttack?: number
+    basicAttack?: number,
+    source: DamageSource = allowProcs ? 'hero' : 'effect'
   ): void {
     if (m.hp <= 0) return;
 
-    if (m.shieldTimer > 0) {
-      rawDmg *= 0.35;
-    }
+    if (m.shieldTimer > 0) rawDmg *= 0.35;
+    if ((m.breakUntil ?? 0) > this.animClock) rawDmg *= 1.60;
 
     let mult = 1;
     if (this.buffAncestralTimer > 0) mult += 0.4;
@@ -3173,7 +3233,7 @@ export class CombatWorld {
     }
 
     // Apply class/set elemental debuff stacks on direct attacks!
-    if (allowProcs && this.mode !== 'camp') {
+    if (allowProcs) {
       const prism2 = (this.stats.activeSetCounts.prism_set ?? 0) >= 2;
       const prism4 = (this.stats.activeSetCounts.prism_set ?? 0) >= 4;
       const prism6 = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
@@ -3275,14 +3335,6 @@ export class CombatWorld {
       finalDmg += Math.min(shredCap, Math.round(m.hp * pctCut));
     }
 
-    if (this.mode === 'camp') {
-      m.hitFlash = 0.12;
-      this.sound.playHit(isCrit);
-      this.vfx.spawnBurst(m.pos, isCrit ? 0xffaa22 : 0xd9cfc1, 4, 2.8, 0.11);
-      this.vfx.recordDamage(m.id, m.pos, finalDmg, isCrit);
-      return;
-    }
-
     if(isCrit&&basicAttack&&this.activeRunes.archive_lol_double&&this.animClock>=this.doubleReady){
       this.doubleReady=this.animClock+.20;finalDmg+=Math.round(this.stats.atk);
     }
@@ -3290,10 +3342,11 @@ export class CombatWorld {
       this.soulOceanReady=this.animClock+6;this.hp=Math.min(this.stats.maxHp,this.hp+this.stats.maxHp*.045);this.gainResource(12);
     }
     if(allowProcs && this.activeRunes.archive_lol_inferno && this.animClock>=this.soulInfernoReady){
-      this.soulInfernoReady=this.animClock+4;this.spawnPlayerMeteor(m.pos.clone(),0xff843c,this.stats.atk*1.2,.20);
+      this.soulInfernoReady=this.animClock+4;this.spawnPlayerMeteor(m.pos.clone(),0xff843c,this.stats.atk*1.2,.20,'effect');
     }
     if(isCrit&&this.activeRunes.archive_lol_siphon)this.hp=Math.min(this.stats.maxHp,this.hp+Math.min(m.hp,finalDmg)*.12);
-    m.hp -= finalDmg;
+    if (this.mode === 'camp') this.recordTrainingHit(source, finalDmg);
+    else m.hp -= finalDmg;
     m.hitFlash = 0.11;
     this.sound.playHit(isCrit);
     if ((this.recentHitFx.get(m) ?? -Infinity) <= this.animClock) {
@@ -4203,15 +4256,23 @@ export class CombatWorld {
       isSanctum,
       isBossRaid
     );
-    const bossCol = this.biome === 'rainbow' ? 0x89e8ce : isBossRaid ? 0xff1e6e : isSanctum ? 0x00ff77 : 0xff4400;
+    const archiveChapter = this.biome === 'hex_archive' ? Math.min(3, Math.floor((this.riftFloor - 1) / 3)) : -1;
+    const archiveGuardians = [
+      {name:'档案哨卫',color:0x69baff,scale:1},
+      {name:'折光守卫',color:0x7be8c4,scale:1.06},
+      {name:'星穹典狱长',color:0xd0abff,scale:1.13},
+      {name:'秘闻终局 · 棱光裁决者',color:0xf5ce82,scale:1.27},
+    ];
+    const archiveGuardian = archiveGuardians[archiveChapter];
+    const bossCol = archiveGuardian?.color ??
+      (this.biome === 'rainbow' ? 0x89e8ce : isBossRaid ? 0xff1e6e : isSanctum ? 0x00ff77 : 0xff4400);
     const rig = this.biome === 'rainbow' ? createPrismRam() : createMonsterRig('boss', true, bossCol);
-    if (isBossRaid) {
-      rig.root.scale.setScalar(1.22);
-    }
+    if (archiveGuardian) rig.root.scale.setScalar(archiveGuardian.scale);
+    else if (isBossRaid) rig.root.scale.setScalar(1.22);
     rig.root.position.copy(pos);
     this.renderer.dynamicGroup.add(rig.root);
 
-    const bossName = BOSS_NAMES[this.biome as Exclude<BiomeId, 'camp'>];
+    const bossName = archiveGuardian?.name ?? BOSS_NAMES[this.biome as Exclude<BiomeId, 'camp'>];
     this.monsters.push({
       id: this.nextEntityId++,
       name: bossName,
@@ -4245,6 +4306,7 @@ export class CombatWorld {
   }
 
   private onBossKilled(): void {
+    if (this.bossDefeated) return;
     this.bossDefeated = true;
 
     for (const m of [...this.monsters]) {
@@ -4290,23 +4352,24 @@ export class CombatWorld {
           : `🔥 深入第 ${this.riftFloor + 1} 层裂隙`;
 
     if (!archive || this.riftFloor < 10) {
-    const nextPortal = createPortalMesh(nextCol);
-    const p1 = this.clampToArena(new THREE.Vector3(-2.6, 0, -2.5));
-    nextPortal.position.copy(p1);
-    this.addStation({
-      id: 'next_floor',
-      title: archive ? '海克斯秘闻 · 下一层' : nextTitle,
-      subtitle: '永久保留全部海克斯 · 太古爆率继续提升',
-      pos: p1,
-      radius: 2.1,
-      mesh: nextPortal,
-    });
+      const nextPortal = createPortalMesh(nextCol);
+      const pos = this.clampToArena(new THREE.Vector3(-2.6, 0, -2.5));
+      nextPortal.position.copy(pos);
+      this.addStation({
+        id: 'next_floor',
+        title: archive ? '海克斯秘闻 · 下一层' : nextTitle,
+        subtitle: archive ? '保留本趟选牌，继续挑战' : '提升难度与掉落，继续挑战',
+        pos,
+        radius: 2.1,
+        mesh: nextPortal,
+      });
+    }
 
-    if (!archive && !rainbow) {
-      this.rainbowPity += 1;
-      const spawnedRainbow = this.rainbowPity >= 4 || Math.random() < 0.30;
+    if (this.mode === 'boss_raid' && !rainbow) {
+      this.hero.rainbowPity = (this.hero.rainbowPity ?? 0) + 1;
+      const spawnedRainbow = this.hero.rainbowPity >= 4 || Math.random() < 0.25;
       if (spawnedRainbow) {
-        this.rainbowPity = 0;
+        this.hero.rainbowPity = 0;
         const portal = createPortalMesh(0xeeb1ff);
         const pos = this.clampToArena(new THREE.Vector3(0, 0, 1.8));
         portal.position.copy(pos);
@@ -4318,9 +4381,9 @@ export class CombatWorld {
           mesh: portal,
           radius: 2,
         });
-        this.callbacks.onToast('🌈 彩虹秘境传送门已开启！快前往中央进入挑战彩虹魔羊！', 'legendary');
+        this.callbacks.onToast('彩虹秘境已开启 · 在中央进入，讨伐彩虹魔羊！', 'legendary');
       }
-    }
+      persistSaveData(this.save);
     }
     const campPortal = createPortalMesh(0x38b6ff);
     const p2 = this.clampToArena(new THREE.Vector3(2.6, 0, -2.5));
@@ -4328,7 +4391,7 @@ export class CombatWorld {
     this.addStation({
       id: 'return_camp',
       title: '🏛️ 凯旋返回庇护所',
-      subtitle: '永久携出全部海克斯增益与太古战利品',
+      subtitle: archive ? '带回本次抽卡券与通关奖励' : '返回营地整理装备',
       pos: p2,
       radius: 2.1,
       mesh: campPortal,
@@ -4357,7 +4420,7 @@ export class CombatWorld {
     }
     // Bonus Boss Victory Blessing Draft!
     this.triggerRuneDraft();
-    this.callbacks.onToast('🏆 领主陨落！获得一层通关海克斯赐福，所有海克斯出塔永久生效！', 'legendary');
+    this.callbacks.onToast('领主陨落！获得一次通关经典赐福。', 'legendary');
   }
 
   private damagePlayer(rawAtk: number, attackerPos?: THREE.Vector3): void {
@@ -4509,6 +4572,7 @@ export class CombatWorld {
       return;
     }
 
+    if (this.mode === 'camp') this.trainingClock += dt;
     this.updateAim();
 
     if(this.activeRunes.archive_lol_mountain && this.mode!=='camp' && this.animClock>=this.soulShieldReady){
@@ -4891,7 +4955,7 @@ export class CombatWorld {
             this.triggerChainLightning(target, 3, 1.35 * (this.activeRunes.chain_thunder ?? 1));
           }
           if ((this.activeRunes.meteor_shower ?? 0) > 0 && Math.random() < 0.28) {
-            this.spawnPlayerMeteor(target.pos.clone(), 0xe879f9, dmg * 1.45);
+            this.spawnPlayerMeteor(target.pos.clone(), 0xe879f9, dmg * 1.45, 0.52, 'familiar');
           }
         }
         if (hasSoulBond) {
@@ -4903,6 +4967,14 @@ export class CombatWorld {
     this.updateMonsters(dt);
     this.updateProjectiles(dt);
     this.updateHazards(dt);
+    if (this.mode === 'camp' && this.trainingTest && !this.trainingTest.saved) {
+      const result = this.getTrainingStatus();
+      if (result?.complete) {
+        this.trainingTest.saved = true;
+        this.hero.bestTrainingDps = Math.max(this.hero.bestTrainingDps ?? 0, result.total / result.duration);
+        persistSaveData(this.save);
+      }
+    }
     this.updateDrops(dt);
 
     // Auto-trigger nearby Hextech Altar without needing to press [E]!
@@ -5080,7 +5152,13 @@ export class CombatWorld {
         m.specialCd -= dt;
         if (m.specialCd <= 0) {
           m.specialCd = m.isBoss ? (this.mode === 'boss_raid' ? 2.6 : 3.5) : m.archetype === 'boss' ? 3.2 : 5.2;
-          if (this.biome === 'rainbow' && m.isBoss) {
+          if (m.isBoss && this.mode === 'boss_raid' && this.biome !== 'rainbow' &&
+              (m.breakAttackAt ?? 0) <= this.animClock) {
+            m.breakAttackAt = this.animClock + (m.hp < m.maxHp * 0.5 ? 8 : 12);
+            this.spawnEnemyTelegraph(this.heroPos.clone(), 3.2, m.atk * 1.6, m);
+          } else if (m.isBoss && this.biome === 'hex_archive') {
+            this.castArchiveGuardianSkill(m);
+          } else if (this.biome === 'rainbow' && m.isBoss) {
             const colors=[0xff798d,0xf7cf76,0x7ee2aa,0x8acdff,0xc19aff];
             for(let i=0;i<10;i++){
               const angle=this.animClock*0.45+i*Math.PI/5;
@@ -5131,6 +5209,29 @@ export class CombatWorld {
     }
   }
 
+  private castArchiveGuardianSkill(boss: MonsterEntity): void {
+    const phase = Math.min(3, Math.floor((this.riftFloor - 1) / 3));
+    const aim = Math.atan2(this.heroPos.x - boss.pos.x, this.heroPos.z - boss.pos.z);
+    if (phase === 1 || (phase === 3 && (boss.hp <= boss.maxHp * 0.5))) {
+      const count = phase === 3 ? 14 : 5;
+      for (let i = 0; i < count; i++) {
+        const angle = phase === 3 ? aim + i * Math.PI * 2 / count : aim + (i - 2) * 0.26;
+        this.spawnEnemyProjectile(boss.pos, new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)),
+          7.4, boss.atk * 0.9, phase === 3 ? 0xffce7c : 0x83efd0);
+      }
+      if (phase === 1) return;
+    }
+    const center = this.heroPos.clone();
+    this.spawnEnemyTelegraph(center, phase === 3 ? 3 : 2.3, boss.atk * 1.3);
+    if (phase >= 2) {
+      const tangent = new THREE.Vector3(Math.cos(aim), 0, -Math.sin(aim));
+      for (const sign of [-1, 1]) {
+        const side = this.clampToArena(center.clone().addScaledVector(tangent, sign * 3.7));
+        this.spawnEnemyTelegraph(side, 1.65, boss.atk);
+      }
+    }
+  }
+
   private spawnEnemyProjectile(
     origin: THREE.Vector3,
     dir: THREE.Vector3,
@@ -5158,24 +5259,29 @@ export class CombatWorld {
     });
   }
 
-  private spawnEnemyTelegraph(target: THREE.Vector3, radius: number, damage: number): void {
-    const ringMesh = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(0xff2222, 0.85));
+  private spawnEnemyTelegraph(target: THREE.Vector3, radius: number, damage: number, breakBoss?: MonsterEntity): void {
+    const color = breakBoss ? 0xffb555 : 0xff413d;
+    const delay = breakBoss ? 1.6 : 1.15;
+    const ringMesh = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(color, 0.95));
+    ringMesh.renderOrder = 20;
     ringMesh.scale.setScalar(radius * 1.4);
     ringMesh.position.set(target.x, 0.05, target.z);
 
     const fillMesh = new THREE.Mesh(SHARED_DROP_HALO_GEO, getDropBasicMat(0xff1111, 0.28));
     fillMesh.position.set(target.x, 0.04, target.z);
+    fillMesh.renderOrder = 19;
     fillMesh.scale.setScalar(0.05);
 
     this.renderer.vfxGroup.add(ringMesh, fillMesh);
     this.hazards.push({
       pos: target,
       radius,
-      delay: 1.15,
-      maxDelay: 1.15,
+      delay,
+      maxDelay: delay,
       damage,
       fromPlayer: false,
-      colorHex: 0xff2222,
+      colorHex: color,
+      breakBoss,
       ringMesh,
       fillMesh,
     });
@@ -5187,7 +5293,7 @@ export class CombatWorld {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.life -= dt;
-      if (p.life <= 0) {
+      if (p.life <= 0 || (this.bossDefeated && !p.fromPlayer)) {
         this.renderer.dynamicGroup.remove(p.mesh);
         this.projectiles.splice(i, 1);
         continue;
@@ -5281,13 +5387,13 @@ export class CombatWorld {
                     this.vfx.spawnBurst(target.pos, 0x9beaff, 9, 4, 0.18);
                     this.vfx.spawnDamageText(target.pos, '碎冰', 'notice');
                   }
-                  this.damageMonster(target, p.damage * (shatter ? 1.5 : 1), 0, true,target===m?p.basicAttack:undefined);
+                  this.damageMonster(target, p.damage * (shatter ? 1.5 : 1), 0, true,target === m ? p.basicAttack : undefined, p.damageSource);
                 }
               }
               p.pierce = 0;
             } else {
               if (p.chill) m.chillTimer = Math.max(m.chillTimer, 2.5);
-              this.damageMonster(m, p.damage, 0, true,p.basicAttack);
+              this.damageMonster(m, p.damage, 0, true, p.basicAttack, p.damageSource);
               p.pierce -= 1;
             }
 
@@ -5311,9 +5417,21 @@ export class CombatWorld {
     }
   }
 
+  public getBossWindow(boss: MonsterEntity) {
+    const remaining = Math.max(0, (boss.breakUntil ?? 0) - this.animClock);
+    const warning = this.hazards.some(hazard => hazard.breakBoss === boss);
+    return { remaining, warning };
+  }
+
   private updateHazards(dt: number): void {
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];
+      if (this.bossDefeated && !h.fromPlayer) {
+        h.ringMesh.removeFromParent();
+        h.fillMesh.removeFromParent();
+        this.hazards.splice(i, 1);
+        continue;
+      }
       if (h.dotDuration !== undefined) {
         if (h.delay>0) { h.delay-=dt; continue; }
         h.dotDuration -= dt;
@@ -5351,12 +5469,15 @@ export class CombatWorld {
         if (h.fromPlayer) {
           for (const m of [...this.monsters]) {
             if (m.pos.distanceTo(h.pos) <= h.radius + m.radius) {
-              this.damageMonster(m, h.damage, 0.1, true);
+              this.damageMonster(m, h.damage, 0.1, true, undefined, h.damageSource);
             }
           }
         } else {
           if (this.heroPos.distanceTo(h.pos) <= h.radius + 0.35) {
             this.damagePlayer(h.damage, h.pos);
+          } else if (h.breakBoss && h.breakBoss.hp > 0 && this.monsters.includes(h.breakBoss)) {
+            h.breakBoss.breakUntil = this.animClock + 5;
+            this.vfx.spawnDamageText(h.breakBoss.pos, '破防 · 易伤 60%', 'notice');
           }
         }
       }

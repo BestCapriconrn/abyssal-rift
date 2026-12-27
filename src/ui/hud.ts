@@ -42,7 +42,7 @@ import {
   PREMIUM_CARD_COST,
   remainingDays,
 } from '../data/shop';
-import { getAllLolAugments, isAuraRune, RUNE_DEFS } from '../data/runes';
+import { isAuraRune, ordinaryRunePool, RUNE_DEFS } from '../data/runes';
 import { SET_DEFS } from '../data/sets';
 import {
   availableTalentPoints,
@@ -103,6 +103,8 @@ export class GameUI {
 
   private activeModal: ModalType = 'none';
   private pendingRuneChoices: RuneDef[] = [];
+  private campTravelOpen = false;
+  private nextTrainingPaint = 0;
   private selectedSmithItemUid: string | null = null;
   private selectedReforgeItemUid: string | null = null;
   private selectedTemperType: AffixType = 'pctAtk';
@@ -419,8 +421,8 @@ export class GameUI {
 
       centerHtml = `
         <div class="hud-center-top">
-          <div class="gothic-expedition-altar gothic-frame-box">
-            <div class="expedition-altar-title">⚔ 庇护所远征圣坛 · 选择讨伐位面 ⚔</div>
+          <details id="camp-travel" class="gothic-expedition-altar gothic-frame-box" ${this.campTravelOpen ? 'open' : ''}>
+            <summary class="expedition-altar-title">选择远征</summary>
             <div class="expedition-cards-row">
               <!-- 1. Abyssal Rift -->
               <div class="exp-realm-card theme-rift">
@@ -439,7 +441,7 @@ export class GameUI {
               <div class="exp-realm-card theme-raid">
                 <div>
                   <div class="exp-card-head"><span>☠️ 铁血讨伐</span><span style="color:#fda4af;">第 ${raidTier} 阶</span></div>
-                  <div class="exp-card-sub">双子+魔王 4.5x爆率 · 必掉成长套与灵宠契约</div>
+                  <div class="exp-card-sub">成长套和灵宠契约 · 彩虹保底 ${Math.min(4, hero.rainbowPity ?? 0)}/4</div>
                 </div>
                 <div class="exp-card-controls">
                   ${maxRaidTier > 1 ? `<button class="hud-btn exp-step-btn" id="btn-raid-prev" title="降低阶数">◀</button>` : ''}
@@ -465,14 +467,14 @@ export class GameUI {
               <div class="exp-realm-card theme-archive ${isLv50 ? '' : 'is-locked'}">
                 <div>
                   <div class="exp-card-head"><span>🔮 海克斯秘闻</span><span style="color:#93c5fd;">${isLv50 ? '10 层' : 'Lv.50'}</span></div>
-                  <div class="exp-card-sub">${isLv50 ? 'LOL海克斯试炼 · 产海克斯核心与翅膀抽卡券' : '满级开启10层LOL海克斯秘闻与魂龛'}</div>
+                  <div class="exp-card-sub">${isLv50 ? '三轮选牌 · 通关带回核心与抽卡券' : '满级开启10层LOL海克斯秘闻与魂龛'}</div>
                 </div>
                 <div class="exp-card-controls">
-                  <button class="exp-launch-btn" id="btn-enter-archive-top">${isLv50 ? '开启秘闻 / 魂龛' : '50级解锁'}</button>
+                  <button class="exp-launch-btn" id="btn-enter-archive-top">${isLv50 ? '进入秘闻' : '50级解锁'}</button>
                 </div>
               </div>
             </div>
-          </div>
+          </details>
         </div>
       `;
     } else {
@@ -481,6 +483,7 @@ export class GameUI {
           <div class="hud-panel boss-bar-box gothic-frame-box" data-role="${boss.raidRole ?? 'lord'}">
             <div class="boss-name" id="boss-name-${boss.id}">${boss.name}</div>
             <div class="bar-track"><div class="bar-fill-boss" id="boss-fill-${boss.id}" style="width:${Math.max(0, (boss.hp / boss.maxHp) * 100)}%"></div></div>
+            <div class="boss-phase" id="boss-phase-${boss.id}" hidden></div>
           </div>
         `).join('');
 
@@ -489,6 +492,7 @@ export class GameUI {
           <div class="hud-panel rift-progress-box gothic-frame-box">
             <div class="rift-prog-head">
               <span>${
+                this.world.biome === 'hex_archive' ? '海克斯秘闻 · 第 ' + this.world.riftFloor + ' / 10 层' :
                 this.world.biome === 'rainbow' ? '🌈 彩虹秘境讨伐进度' : this.world.mode === 'boss_raid'
                   ? '☠️ 魔神王座BOSS讨伐进度'
                   : this.world.mode === 'sanctum'
@@ -500,6 +504,10 @@ export class GameUI {
             <div class="bar-track"><div class="bar-fill-rift" id="hud-rift-fill" style="width:${this.world.riftProgress}%"></div></div>
           </div>
           <div class="encounter-bars">${bossHtml}</div>
+            ${this.world.biome === 'hex_archive' ? `<div class="archive-floor-track" aria-label="秘闻奖励进度">
+              ${[3, 6, 9, 10].map(floor => `<span data-reached="${this.world.riftFloor > floor ||
+                (this.world.riftFloor === floor && this.world.bossDefeated)}">${floor} 层 · ${floor === 10 ? '核心与券' : '选牌与券'}</span>`).join('')}
+            </div>` : ''}
         </div>
       `;
     }
@@ -509,7 +517,7 @@ export class GameUI {
     const rightHtml = `
       <nav class="citadel-actions gothic-frame-box" aria-label="功能入口">
         <button class="hud-btn" id="btn-open-shop" style="border-color:#67e8f9;color:#cffafe;">
-          🏪 钻石商店 ${hasDailyBox ? '<span class="new-loot-badge" style="background:#0891b2;">盲盒</span>' : ''}
+          营地补给 ${hasDailyBox ? '<span class="new-loot-badge" style="background:#0891b2;">可领</span>' : ''}
         </button>
         ${this.world.mode === 'camp' && isLv50 ? '<button class="hud-btn" id="open-archive-camp">🔮 魂龛与秘闻</button>' : ''}
         <button class="hud-btn" id="btn-open-talents" style="${talPts > 0 ? 'border-color:#ffd166;color:#ffe599;' : ''}">
@@ -533,6 +541,19 @@ export class GameUI {
 
     this.topContainer.dataset.mode = this.world.mode;
     this.topContainer.innerHTML = leftHtml + centerHtml + rightHtml;
+    const travel = this.topContainer.querySelector<HTMLDetailsElement>('#camp-travel');
+    travel?.addEventListener('toggle', () => {
+      if (travel.isConnected) this.campTravelOpen = travel.open;
+    });
+    if (this.world.mode === 'camp') {
+      this.topContainer.insertAdjacentHTML('beforeend', `
+        <section class="training-report" hidden>
+          <header><b>演武场 · 10 秒测伤</b><button type="button" id="training-reset">重测</button></header>
+          <p id="training-total"></p><dl id="training-sources"></dl><small id="training-best"></small>
+        </section>
+      `);
+      this.topContainer.querySelector('#training-reset')?.addEventListener('click', () => this.world.resetTrainingTest());
+    }
 
     this.topContainer.querySelector('#btn-top-diff')?.addEventListener('click', () => {
       if (this.world.mode !== 'camp') {
@@ -605,7 +626,7 @@ export class GameUI {
         this.showToast(`🔒 海克斯秘闻与魂龛需达到 Lv.${MAX_HERO_LEVEL} 满级开启！`, 'warn');
         return;
       }
-      this.toggleModal('archive_camp');
+      this.world.enterHexArchive();
     });
     this.topContainer.querySelector('#btn-open-pets')?.addEventListener('click', () => {
       this.toggleModal('pets');
@@ -889,14 +910,47 @@ export class GameUI {
       }
     });
 
+    if (this.world.mode === 'camp' && performance.now() >= this.nextTrainingPaint) {
+      this.nextTrainingPaint = performance.now() + 160;
+      const report = this.topContainer.querySelector<HTMLElement>('.training-report');
+      if (report) {
+        report.hidden = !this.world.isNearTrainingCourt();
+        if (!report.hidden) {
+          const test = this.world.getTrainingStatus();
+          const total = report.querySelector('#training-total')!;
+          total.textContent = test
+            ? `${test.complete ? '完成' : test.elapsed.toFixed(1) + ' / 10 秒'} · ${gameNumber(test.total / Math.max(0.25, test.elapsed))} /秒`
+            : '对木桩造成首次伤害后开始计时';
+          report.querySelector('#training-sources')!.innerHTML = test
+            ? [['角色技能',test.hero],['星灵仆从',test.familiar],['出战宠物',test.pet],['附加效果',test.effect]].map(([label,damage]) =>
+                `<div><dt>${label}</dt><dd>${gameNumber(Number(damage))}</dd></div>`).join('')
+            : '';
+          report.querySelector('#training-best')!.textContent = this.world.hero.bestTrainingDps
+            ? '历史最高 · ' + gameNumber(this.world.hero.bestTrainingDps) + ' /秒' : '';
+        }
+      }
+    }
+
     if (this.world.isDungeonMode) {
+      let warningActive = false;
       const bosses = this.world.monsters.filter(m => m.isBoss || m.raidRole);
       for (const boss of bosses) {
         const fill = this.topContainer.querySelector(`#boss-fill-${boss.id}`) as HTMLElement | null;
         if (fill) fill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
         const bName = this.topContainer.querySelector(`#boss-name-${boss.id}`) as HTMLElement | null;
         if (bName) bName.dataset.health = gameNumber(Math.ceil(Math.max(0,boss.hp))) + ' / ' + gameNumber(boss.maxHp) + ' · ' + Math.ceil(Math.max(0,boss.hp)*100/boss.maxHp) + '%';
+        const phase = this.topContainer.querySelector<HTMLElement>(`#boss-phase-${boss.id}`);
+        if (phase) {
+          const state = this.world.getBossWindow(boss);
+          warningActive ||= state.warning;
+          phase.hidden = !state.warning && !state.remaining;
+          phase.classList.toggle('is-broken', state.remaining > 0);
+          const label = state.warning ? '裂地重击 · 离开金色范围可破防'
+            : state.remaining ? '破防 · 易伤 60% · ' + state.remaining.toFixed(1) + ' 秒' : '';
+          if (phase.textContent !== label) phase.textContent = label;
+        }
       }
+      this.topContainer.classList.toggle('boss-warning-active', warningActive);
     }
   }
 
@@ -1096,6 +1150,37 @@ export class GameUI {
    * - Col 2: Side-by-Side Dual Comparison Cards (Selected Item vs Currently Equipped Item!)
    * - Col 3: Stackable Materials/Vouchers Shelf + Expandable Backpack Grid!
    */
+  private renderEquipmentImpact(item: Item, equipped?: Item): string {
+    const { stats } = this.world;
+    const preview = this.world.previewEquipment(item);
+    const statDelta = (label: string, before: number, after: number) => {
+      if (before === after) return '';
+      const change = before > 0 ? (after / before - 1) * 100 : 0;
+      const text = before > 0 && Math.abs(change) >= 0.05
+        ? (change > 0 ? '+' : '') + (Math.abs(change) >= 1e6 ? gameNumber(change) : Number(change.toFixed(1))) + '%'
+        : gameNumber(before) + ' → ' + gameNumber(after);
+      return `<span data-up="${after > before}">${label} ${text}</span>`;
+    };
+    const pieces = (Object.keys(SET_DEFS) as (keyof typeof SET_DEFS)[]).flatMap(id => {
+      const before = stats.activeSetCounts[id] ?? 0;
+      const after = preview.stats.activeSetCounts[id] ?? 0;
+      return [2, 4, 6].filter(n => (n !== 6 || SET_DEFS[id].bonus6Desc) && (before >= n) !== (after >= n))
+        .map(n => `<span data-up="${after >= n}">${after >= n ? '激活' : '失去'} ${SET_DEFS[id].name} · ${n} 件套</span>`);
+    });
+    const familiarCap = this.world.getMaxFamiliars();
+    const seal = equipped?.archiveSeal;
+    const changes = [
+      statDelta('攻击',stats.atk,preview.stats.atk), statDelta('生命',stats.maxHp,preview.stats.maxHp),
+      statDelta('核心伤害倍率',stats.coreDmgMult,preview.stats.coreDmgMult),
+      statDelta('护甲',stats.armor,preview.stats.armor), statDelta('攻速',stats.atkSpeed,preview.stats.atkSpeed),
+      ...(stats.critRate !== preview.stats.critRate ? [`<span data-up="${preview.stats.critRate > stats.critRate}">暴击 ${(stats.critRate * 100).toFixed(1)}% → ${(preview.stats.critRate * 100).toFixed(1)}%</span>`] : []),
+      ...(familiarCap === preview.familiarCap ? [] : [`<span data-up="${preview.familiarCap > familiarCap}">星灵上限 ${familiarCap} → ${preview.familiarCap}</span>`]),
+      ...(seal && seal !== item.archiveSeal && RUNE_DEFS[seal] ? [`<span data-up="false">失去铭刻 · ${RUNE_DEFS[seal].name}</span>`] : []),
+      ...pieces,
+    ].filter(Boolean);
+    return `<section class="equipment-impact"><b>换装影响</b><div>${changes.join('') || '<span>所列核心属性与套装档位相同</span>'}</div></section>`;
+  }
+
   private buildInventoryModal(): HTMLElement {
     const hero = this.world.hero;
     const cDef = CLASS_DEFS[hero.classId];
@@ -1442,8 +1527,10 @@ export class GameUI {
       const selMeta = RARITY_META[inspectedItem.rarity];
       const eqMeta = equippedSameSlot ? RARITY_META[equippedSameSlot.rarity] : null;
       const check = canHeroEquip(hero, inspectedItem);
+      const impact = check.ok ? this.renderEquipmentImpact(inspectedItem, equippedSameSlot) : '';
 
       compareZone.innerHTML = `
+        ${impact}
         <div style="display:flex;justify-content:flex-end;margin-bottom:6px;"><button class="hud-btn btn-cancel-compare" style="padding:3px 10px;font-size:11px;">✕ 取消对比，返回选择背包装备</button></div>
         <div class="dual-compare-grid">
           <!-- Left Sub-Card: Selected Backpack Item -->
@@ -1683,169 +1770,44 @@ export class GameUI {
   private buildShopModal(): HTMLElement {
     const save = this.world.save;
     const bonus = getCardBonuses(save);
-    const mDays = remainingDays(save.monthlyCardExpireAt);
-    const pDays = remainingDays(save.premiumCardExpireAt);
-    const totalLol = getAllLolAugments().length;
-    const ownedLol = Object.keys(this.world.hero.permanentRunes ?? {}).filter((k) => k.startsWith('archive_lol_')).length;
-
     const card = document.createElement('div');
     card.className = 'modal-card';
-    card.style.width = 'min(920px, 95vw)';
     card.innerHTML = `
-      <div class="modal-header">
-        <div class="modal-title">🏪 钻石星穹商店 · 月卡特权与海克斯盲盒</div>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span style="color:#67e8f9;font-weight:900;font-size:13.5px;">🔹 钻石：${gameNumber(save.diamonds ?? 0)}</span>
-          <button class="close-btn" id="modal-close">关闭 [ESC]</button>
-        </div>
-      </div>
-      <div class="modal-body">
-        <!-- Active Card Status Banner -->
-        <div class="talent-tier-block" style="margin-bottom:12px;border-left-color:#38bdf8;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div>
-              <b style="color:#f5dfaf;font-size:14px;">✨ 当前生效特权汇总（同种月卡续费延长时间不叠倍率，普通与高级月卡可同时叠加！）</b>
-              <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">
-                经验加成：<b style="color:#fde047;">+${Math.round((bonus.xpMult - 1) * 100)}%</b> ·
-                最高级稀有货币产出：<b style="color:#67e8f9;">+${Math.round((bonus.rareCurrencyMult - 1) * 100)}%</b> ·
-                已收录 LOL 海克斯：<b style="color:#86efac;">${ownedLol} / ${totalLol}</b>
-              </div>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="hud-btn" id="btn-claim-mbox" ${bonus.canClaimMonthlyBox ? 'style="border-color:#fde047;color:#fef08a;"' : 'disabled'}>
-                ${bonus.monthlyOn ? (bonus.canClaimMonthlyBox ? '🎁 领月卡盲盒' : '✓ 今日月卡盒已领') : '未激活月卡'}
-              </button>
-              <button class="hud-btn" id="btn-claim-pbox" ${bonus.canClaimPremiumBox ? 'style="border-color:#d8b4fe;color:#f3e8ff;"' : 'disabled'}>
-                ${bonus.premiumOn ? (bonus.canClaimPremiumBox ? '🌈 领高级盲盒' : '✓ 今日高级盒已领') : '未激活高级卡'}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Monthly Card & Premium Monthly Card -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-          <div class="talent-tier-block" style="border-color:#fbbf24;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <h3 style="margin:0;color:#fde68a;">🌙 庇护所月卡</h3>
-              <span style="font-size:12px;color:${bonus.monthlyOn ? '#4ade80' : '#94a3b8'};">
-                ${bonus.monthlyOn ? `✓ 生效中 · 剩 ${mDays} 天` : '未激活'}
-              </span>
-            </div>
-            <ul style="margin:8px 0 10px;padding-left:18px;color:#e2e8f0;font-size:12px;line-height:1.7;">
-              <li>开启<b>离线挂机收益</b>（上限 24 小时：经验、金币、强化石、晶石、秘血宝石）</li>
-              <li>在线获取 <b>经验 +50%</b>、最高级稀有货币 <b>+50%</b></li>
-              <li>每天免费领取 <b>1 个月卡海克斯盲盒</b>（随机开出 1 个 LOL 海克斯）</li>
-              <li style="color:#94a3b8;">重复购买仅顺延 +30 天时长，不叠加两份月卡效果</li>
-            </ul>
-            <button class="enter-rift-cta" id="btn-buy-monthly" style="width:100%;">
-              🔹 ${MONTHLY_CARD_COST} 钻石 · ${bonus.monthlyOn ? '续费 +30 天' : '立即开通月卡'}
-            </button>
-          </div>
-
-          <div class="talent-tier-block" style="border-color:#c084fc;background:radial-gradient(circle at 80% 0%,rgba(168,85,247,0.22),transparent 70%),linear-gradient(150deg,#2c2138,#141624);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <h3 style="margin:0;color:#e9d5ff;">👑 至尊高级月卡</h3>
-              <span style="font-size:12px;color:${bonus.premiumOn ? '#4ade80' : '#94a3b8'};">
-                ${bonus.premiumOn ? `✓ 生效中 · 剩 ${pDays} 天` : '未激活'}
-              </span>
-            </div>
-            <ul style="margin:8px 0 10px;padding-left:18px;color:#f3e8ff;font-size:12px;line-height:1.7;">
-              <li>高额<b>离线挂机收益</b>（额外产升华石、铭尘、更多经验与晶石宝石）</li>
-              <li>在线获取 <b>经验 +100%</b>、最高级稀有货币 <b>+120%</b></li>
-              <li>每天免费领取 <b>1 个高级盲盒</b>（50% 黄金 / 50% 棱彩 LOL 海克斯！）</li>
-              <li style="color:#86efac;"><b>可与普通月卡叠加</b>（双开总计 经验 +150% / 稀有货币 +170% / 每日2盒）</li>
-            </ul>
-            <button class="enter-rift-cta" id="btn-buy-premium" style="width:100%;background:linear-gradient(180deg,#7e22ce,#3b0764);border-color:#e879f9;">
-              🔹 ${PREMIUM_CARD_COST} 钻石 · ${bonus.premiumOn ? '续费 +30 天' : '立即开通高级月卡'}
-            </button>
-          </div>
-        </div>
-
-        <!-- Diamond Direct Consumables -->
-        <div class="talent-tier-block">
-          <div style="font-size:13px;font-weight:900;color:#f5dfaf;margin-bottom:8px;">🛍️ 钻石直购 · 盲盒与稀有资源礼袋</div>
-          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
-            <div class="rune-card" style="padding:10px;">
-              <div style="font-size:22px;">🎁</div>
-              <b style="color:#fde68a;">幸运海克斯盲盒</b>
-              <p style="font-size:11px;color:#cbd5e1;margin:4px 0 8px;">随机开出 1 个 LOL 海克斯符文并永久铭刻</p>
-              <button class="hud-btn" id="btn-shop-box" style="width:100%;">🔹 50 钻石</button>
-            </div>
-            <div class="rune-card tier-ancient" style="padding:10px;">
-              <div style="font-size:22px;">🌈</div>
-              <b style="color:#f0abfc;">至尊棱彩盲盒</b>
-              <p style="font-size:11px;color:#cbd5e1;margin:4px 0 8px;">必出 1 个随机棱彩阶 LOL 海克斯符文！</p>
-              <button class="hud-btn" id="btn-shop-prismbox" style="width:100%;">🔹 180 钻石</button>
-            </div>
-            <div class="rune-card" style="padding:10px;">
-              <div style="font-size:22px;">📦</div>
-              <b style="color:#7dd3fc;">稀有货币礼袋</b>
-              <p style="font-size:11px;color:#cbd5e1;margin:4px 0 8px;">强化石+200 / 晶石+25 / 秘血+10 / 升华+10 / 铭尘+5 / 扩张券+5</p>
-              <button class="hud-btn" id="btn-shop-bundle" style="width:100%;">🔹 200 钻石</button>
-            </div>
-            <div class="rune-card tier-epic" style="padding:10px;">
-              <div style="font-size:22px;">💠</div>
-              <b style="color:#93c5fd;">海克斯核心礼盒</b>
-              <p style="font-size:11px;color:#cbd5e1;margin:4px 0 8px;">海克斯核心 +1 / 秘闻抽卡券 +2</p>
-              <button class="hud-btn" id="btn-shop-core" style="width:100%;">🔹 500 钻石</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
+      <div class="modal-header"><div class="modal-title">营地补给 · ${gameNumber(save.diamonds ?? 0)} 钻石</div>
+        <button class="close-btn" id="modal-close">关闭 [ESC]</button></div>
+      <div class="modal-body workshop-grid">
+        <section class="talent-tier-block"><h3>庇护所补给</h3><p>离线收益、经验 +50%、稀有货币 +50%。每日领取强化石、宠物晶石和升华石。</p>
+          <p>剩余 ${remainingDays(save.monthlyCardExpireAt)} 天</p>
+          <button class="hud-btn" id="btn-buy-monthly">延长 30 天 · ${MONTHLY_CARD_COST} 钻石</button>
+          <button class="hud-btn" id="btn-claim-mbox" ${bonus.canClaimMonthlyBox ? '' : 'disabled'}>领取补给</button>
+        </section>
+        <section class="talent-tier-block"><h3>高级补给</h3><p>更高离线收益、经验 +100%、稀有货币 +120%。可与庇护所补给叠加。</p>
+          <p>剩余 ${remainingDays(save.premiumCardExpireAt)} 天</p>
+          <button class="hud-btn" id="btn-buy-premium">延长 30 天 · ${PREMIUM_CARD_COST} 钻石</button>
+          <button class="hud-btn" id="btn-claim-pbox" ${bonus.canClaimPremiumBox ? '' : 'disabled'}>领取高级补给</button>
+        </section>
+        <section class="talent-tier-block"><h3>铸造材料礼袋</h3><p>强化石 200、宠物晶石 25、秘血宝石 10、升华石 10、铭尘 5、扩张券 5。</p>
+          <button class="hud-btn" id="btn-shop-bundle">兑换 · 200 钻石</button>
+        </section>
+      </div>`;
     card.querySelector('#modal-close')?.addEventListener('click', () => this.closeModal());
-
-    card.querySelector('#btn-buy-monthly')?.addEventListener('click', () => {
-      if (!buyMonthlyCard(save)) {
-        this.showToast('钻石不足！', 'warn');
+    const buy = (premium: boolean) => {
+      if (!(premium ? buyPremiumCard(save) : buyMonthlyCard(save))) {
+        this.showToast('钻石不足', 'warn');
         return;
       }
-      this.world.sound.playLevelUp();
       persistSaveData(save);
-      this.showToast(`🌙 庇护所月卡已生效/续费 +30 天！（当前剩余 ${remainingDays(save.monthlyCardExpireAt)} 天）`, 'legendary');
       this.onStateChanged();
-    });
-
-    card.querySelector('#btn-buy-premium')?.addEventListener('click', () => {
-      if (!buyPremiumCard(save)) {
-        this.showToast('钻石不足！', 'warn');
-        return;
-      }
-      this.world.sound.playLevelUp();
-      persistSaveData(save);
-      this.showToast(`👑 至尊高级月卡已生效/续费 +30 天！（当前剩余 ${remainingDays(save.premiumCardExpireAt)} 天）`, 'legendary');
-      this.onStateChanged();
-    });
-
-    card.querySelector('#btn-claim-mbox')?.addEventListener('click', () => {
-      if (!bonus.canClaimMonthlyBox) return;
-      const got = this.world.grantBlindBoxAugment(false, false, 'monthly');
-      this.showToast(`🎁 月卡盲盒开启！获得 LOL 海克斯：【${got.name}】`, 'legendary');
-    });
-
-    card.querySelector('#btn-claim-pbox')?.addEventListener('click', () => {
-      if (!bonus.canClaimPremiumBox) return;
-      const got = this.world.grantBlindBoxAugment(true, false, 'premium');
-      this.showToast(`🌈 高级月卡盲盒开启！获得 LOL 海克斯：【${got.name}】`, 'legendary');
-    });
-
-    card.querySelector('#btn-shop-box')?.addEventListener('click', () => {
-      if ((save.diamonds ?? 0) < 50) { this.showToast('钻石不足！', 'warn'); return; }
-      save.diamonds = (save.diamonds ?? 0) - 50;
-      const got = this.world.grantBlindBoxAugment(false, false);
-      this.showToast(`🎁 盲盒开启！获得 LOL 海克斯：【${got.name}】`, 'legendary');
-    });
-
-    card.querySelector('#btn-shop-prismbox')?.addEventListener('click', () => {
-      if ((save.diamonds ?? 0) < 180) { this.showToast('钻石不足！', 'warn'); return; }
-      save.diamonds = (save.diamonds ?? 0) - 180;
-      const got = this.world.grantBlindBoxAugment(true, true);
-      this.showToast(`🌈 至尊棱彩盲盒开启！获得棱彩 LOL 海克斯：【${got.name}】！`, 'legendary');
-    });
-
+    };
+    card.querySelector('#btn-buy-monthly')?.addEventListener('click', () => buy(false));
+    card.querySelector('#btn-buy-premium')?.addEventListener('click', () => buy(true));
+    card.querySelector('#btn-claim-mbox')?.addEventListener('click', () => this.world.claimSupplyBox(false));
+    card.querySelector('#btn-claim-pbox')?.addEventListener('click', () => this.world.claimSupplyBox(true));
     card.querySelector('#btn-shop-bundle')?.addEventListener('click', () => {
-      if ((save.diamonds ?? 0) < 200) { this.showToast('钻石不足！', 'warn'); return; }
+      if ((save.diamonds ?? 0) < 200) {
+        this.showToast('钻石不足', 'warn');
+        return;
+      }
       save.diamonds = (save.diamonds ?? 0) - 200;
       save.ore += 200;
       save.petCrystals = (save.petCrystals ?? 0) + 25;
@@ -1853,23 +1815,10 @@ export class GameUI {
       save.ascensionStones = (save.ascensionStones ?? 0) + 10;
       save.inscriptionDust = (save.inscriptionDust ?? 0) + 5;
       save.expansionVouchers += 5;
-      this.world.sound.playCoin();
       persistSaveData(save);
-      this.showToast('📦 已获得稀有货币礼袋（强化石/晶石/秘血/升华/铭尘/扩张券）！', 'legendary');
+      this.showToast('已兑换铸造材料礼袋');
       this.onStateChanged();
     });
-
-    card.querySelector('#btn-shop-core')?.addEventListener('click', () => {
-      if ((save.diamonds ?? 0) < 500) { this.showToast('钻石不足！', 'warn'); return; }
-      save.diamonds = (save.diamonds ?? 0) - 500;
-      this.world.hero.archiveCores = (this.world.hero.archiveCores ?? 0) + 1;
-      this.world.hero.archiveTickets = (this.world.hero.archiveTickets ?? 0) + 2;
-      this.world.sound.playLevelUp();
-      persistSaveData(save);
-      this.showToast('💠 已获得海克斯核心 ×1 与秘闻抽卡券 ×2！', 'legendary');
-      this.onStateChanged();
-    });
-
     return card;
   }
 
@@ -1951,7 +1900,7 @@ export class GameUI {
     const spent = spentTalentPoints(hero);
     const avail = availableTalentPoints(hero);
     const totalRanks = nodes.reduce((s, n) => s + n.maxRank, 0);
-    const totalHexCount = getAllLolAugments().length;
+    const activeBlessings = Object.entries(this.world.activeRunes).filter(([id, stacks]) => (stacks ?? 0) > 0 && RUNE_DEFS[id as RuneId]);
 
     const card = document.createElement('div');
     card.className = 'modal-card';
@@ -2055,7 +2004,7 @@ export class GameUI {
         <section class="talent-tier-block" id="auto-hex-panel" style="margin-top:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div>
-              <b style="color:#7dd3fc;">🤖 自动海克斯偏好与静默刷新（勾选后不弹窗、不打断战斗）</b>
+              <b style="color:#7dd3fc;">经典赐福 · 自动选择偏好</b>
               <div style="font-size:11px;color:#94a3b8;">未刷到偏好时自动花 10 钻石刷新；已满层的海克斯自动禁用不可勾选。</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -2072,7 +2021,7 @@ export class GameUI {
             </div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto;padding-right:4px;">
-            ${[...getAllLolAugments(), RUNE_DEFS.prism_fury, RUNE_DEFS.prism_ward, RUNE_DEFS.prism_legion, RUNE_DEFS.prism_cataclysm, RUNE_DEFS.prism_haste, RUNE_DEFS.prism_reap]
+            ${ordinaryRunePool(true)
               .map((rd) => {
                 const cur = this.world.activeRunes[rd.id] ?? 0;
                 const maxed = cur >= rd.maxStacks;
@@ -2091,15 +2040,14 @@ export class GameUI {
         <div class="talent-tier-block" style="margin-top:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:13.5px;font-weight:900;color:#3dff88;">
-              💠 已永久携出塔外的 LOL 海克斯 (${Object.values(this.world.activeRunes).filter((v) => (v ?? 0) > 0).length} / ${totalHexCount} 种)
+              当前生效的赐福与海克斯 · ${activeBlessings.length} 种
             </span>
-            <span style="font-size:11.5px;color:#94a3b8;">爬塔所选海克斯永久保留于角色身上，塔内塔外全程生效</span>
+            <span style="font-size:11.5px;color:#94a3b8;">经典赐福常驻 · 秘闻选牌在本趟生效 · 铭刻随装备生效</span>
           </div>
           <div class="talent-nodes-row" style="margin-top:8px;">
             ${
-              Object.entries(this.world.activeRunes).filter(([rid, s]) => (s ?? 0) > 0 && RUNE_DEFS[rid as RuneId]).length > 0
-                ? (Object.entries(this.world.activeRunes) as [RuneId, number][])
-                    .filter(([rid, s]) => s > 0 && RUNE_DEFS[rid])
+              activeBlessings.length
+                ? (activeBlessings as [RuneId, number][])
                     .map(([rid, stacks]) => {
                       const rd = RUNE_DEFS[rid];
                       return `
@@ -2113,7 +2061,7 @@ export class GameUI {
                       `;
                     })
                     .join('')
-                : `<div style="color:#94a3b8;padding:8px 0;">暂未铭刻 LOL 海克斯。进入秘境、铁血讨伐、远古翡翠圣殿或海克斯秘闻即可三选一并永久带出塔！</div>`
+                : `<div style="color:#94a3b8;padding:8px 0;">当前没有生效的赐福与海克斯。</div>`
             }
           </div>
         </div>
@@ -2141,15 +2089,7 @@ export class GameUI {
     });
 
     card.querySelector('#btn-auto-hex-prism')?.addEventListener('click', () => {
-      const allPrism = [
-        ...getAllLolAugments().filter((r) => r.tier === 'ancient'),
-        RUNE_DEFS.prism_fury,
-        RUNE_DEFS.prism_ward,
-        RUNE_DEFS.prism_legion,
-        RUNE_DEFS.prism_cataclysm,
-        RUNE_DEFS.prism_haste,
-        RUNE_DEFS.prism_reap,
-      ]
+      const allPrism = ordinaryRunePool(true).filter(rune => rune.tier === 'ancient')
         .filter((r) => (this.world.activeRunes[r.id] ?? 0) < r.maxStacks)
         .map((r) => r.id);
       this.world.save.settings.autoHexPrefs = allPrism;
@@ -3191,7 +3131,7 @@ export class GameUI {
     card.className = 'modal-card';
     card.innerHTML = `
       <div class="modal-header">
-        <div class="modal-title">💠 LOL 海克斯赐福 · 选择一项流派强化（★ 永久携出塔外生效，共 ${getAllLolAugments().length} 种海克斯）</div>
+        <div class="modal-title">经典赐福 · 选择一项永久强化</div>
         <div style="display:flex;gap:8px;align-items:center;">
           <button class="hud-btn" id="btn-rune-reroll" style="padding:5px 10px;border-color:#38bdf8;color:#7dd3fc;">
             🔄 刷新全部 (💎 10)
@@ -3207,23 +3147,10 @@ export class GameUI {
       </div>
     `;
 
-    card.querySelector('#btn-rune-reroll')?.addEventListener('click', () => {
-      if (this.world.archiveDraft.length > 0) {
-        if ((this.world.save.diamonds ?? 0) < 10) {
-          this.showToast('💎 钻石不足！刷新需要 10 钻石。', 'warn');
-          return;
-        }
-        this.world.save.diamonds = (this.world.save.diamonds ?? 0) - 10;
-        for (let i = 0; i < this.world.archiveDraft.length; i++) {
-          this.world.archiveRerolled.delete(i);
-          this.world.rerollArchive(i);
-        }
-        this.showToast('🔄 消耗 10 钻石，已刷新一组海克斯！', 'info');
-        this.onStateChanged();
-        return;
-      }
-      this.world.rerollNormalRuneDraft(10);
-    });
+    const archive = this.world.archiveDraft.length > 0;
+    const refresh = card.querySelector<HTMLButtonElement>('#btn-rune-reroll')!;
+    refresh.hidden = archive;
+    refresh.onclick = () => this.world.rerollNormalRuneDraft(10);
 
     card.querySelector('#btn-rune-skip')?.addEventListener('click', () => {
       this.activeModal = 'none';
@@ -3233,11 +3160,11 @@ export class GameUI {
     });
 
     const grid = card.querySelector('#rune-grid')!;
-    const archive = this.world.archiveDraft.length > 0;
-    if (archive) card.querySelector('.draft-instructions')!.textContent='白色 60% · 黄色 30% · 彩色 10% · 每个位置可单独刷新一次';
+    if (archive) card.querySelector('.draft-instructions')!.textContent =
+      '白色 60% · 黄色 30% · 彩色 10% · 各可免费刷新一次。本趟已选 ' + this.world.archiveRun.length + ' 张。';
     if (archive) card.querySelector('.modal-title')!.textContent = '海克斯秘闻 · 第 '+this.world.riftFloor+' 层';
     for (const [index,r] of this.pendingRuneChoices.entries()) {
-      const curStack = this.world.activeRunes[r.id] ?? 0;
+      const curStack = archive ? this.world.archiveRun.filter(id => id === r.id).length : (this.world.activeRunes[r.id] ?? 0);
       const nextStack = curStack + 1;
       const tierLabel = archive ? (r.tier==='ancient'?'彩色':r.tier==='epic'?'黄色':'白色') : r.tier === 'ancient' ? '远古符文' : r.tier === 'epic' ? '史诗符文' : '稀有符文';
       const tierCol = archive ? (r.tier==='ancient'?'#d8a4f4':r.tier==='epic'?'#f0cf78':'#ece9e0') : r.tier === 'ancient' ? '#ff9238' : r.tier === 'epic' ? '#c084fc' : '#60a5fa';

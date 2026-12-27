@@ -127,7 +127,9 @@ export function calcMonsterHp(
     const lvScale =
       1 + 0.42 * (effLv - 1) + 0.064 * Math.pow(effLv - 1, 2) + 0.003 * Math.pow(effLv - 1, 3);
     const depth = Math.max(0, riftFloor - 1);
-    const tierExp = Math.pow(1.28, Math.min(5, depth)) * Math.pow(1.20, Math.max(0, depth - 5));
+    const tierExp = Math.pow(1.28, Math.min(5, depth)) *
+      Math.pow(1.20, Math.max(0, Math.min(69, depth) - 5)) *
+      Math.pow(1.19, Math.max(0, depth - 69));
     const diffBoost = 1 + (diff - 1) * 0.65;
     return Math.round(baseHp * 3.1 * lvScale * tierExp * diffBoost * 2.2);
   }

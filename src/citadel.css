@@ -1108,3 +1108,103 @@ body {
     display: none;
   }
 }
+
+
+#camp-travel:not([open]) {
+  margin-inline: auto;
+  width: max-content;
+  padding: 7px 20px;
+}
+#camp-travel > summary { cursor: pointer; }
+#camp-travel:not([open]) > summary { margin: 0; }
+#camp-travel[open] > summary { margin-bottom: 9px; }
+
+.training-report {
+  position: fixed;
+  right: 18px;
+  bottom: 196px;
+  width: min(244px, calc(100vw - 36px));
+  padding: 12px 14px;
+  background: rgba(12, 16, 21, .95);
+  border: 1px solid #89734f;
+  border-radius: 6px;
+  color: #e7e1d4;
+  pointer-events: auto;
+  box-shadow: 0 10px 28px #0009;
+}
+.training-report header, .training-report dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.training-report button {
+  background: #312a24;
+  border: 1px solid #a78c60;
+  border-radius: 3px;
+  color: #fff0ce;
+  cursor: pointer;
+}
+.training-report dl { margin: 8px 0; }
+.training-report dd { margin: 0; font-variant-numeric: tabular-nums; }
+.training-report small { color: #aebcac; }
+.training-report p { color: #f0c97d; }
+
+.equipment-impact {
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  background: #101923;
+  border: 1px solid #58563e;
+  border-left: 3px solid #e6b767;
+  border-radius: 4px;
+}
+.equipment-impact > div {
+  display: flex;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.equipment-impact span {
+  color: #d4dce6;
+  background: #1a2530;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.equipment-impact [data-up="true"] { color: #a4edb3; }
+.equipment-impact [data-up="false"] { color: #ffb8a9; }
+.boss-phase {
+  margin-top: 6px;
+  color: #ffcb78;
+  text-align: center;
+  font-weight: 800;
+}
+.boss-phase.is-broken { color: #a1f0c5; }
+body:has(.boss-warning-active) #floating-layer .loot-label {
+  opacity: .32;
+}
+body:has(.boss-warning-active) #floating-layer .loot-label:hover {
+  opacity: 1;
+}
+
+.archive-floor-track {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 5px auto;
+}
+.archive-floor-track span {
+  padding: 3px 6px;
+  color: #c2bbd1;
+  background: #191923;
+  border: 1px solid #53516d;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.archive-floor-track [data-reached="true"] {
+  color: #acf2d5;
+  border-color: #5a9c83;
+}
+
+.hud-center-top:has(#camp-travel:not([open])) { pointer-events: none; }
+#camp-travel { pointer-events: auto; }

@@ -1,4 +1,4 @@
-import { isArchiveRune } from '../data/runes';
+import { RUNE_DEFS } from '../data/runes';
 import { AccountSaveData, ClassId, GameSettings, HeroProfile } from '../types';
 import { generateItem, rollRainbowUniqueAspect } from '../data/items';
 
@@ -125,18 +125,6 @@ export function createDefaultSave(): AccountSaveData {
   };
 }
 
-function hasLegacyConflictingRunes(parsed: AccountSaveData): boolean {
-  for (const h of Object.values(parsed.heroes ?? {})) {
-    if (!h?.permanentRunes) continue;
-    for (const key of Object.keys(h.permanentRunes)) {
-      if (!isArchiveRune(key) && !key.startsWith('prism_')) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 export function loadSaveData(): AccountSaveData {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -146,20 +134,15 @@ export function loadSaveData(): AccountSaveData {
       return createDefaultSave();
     }
 
-    // Old v1 / conflicting legacy non-LOL augment save -> Reset cleanly & compensate 1,000,000 Diamonds!
-    if (parsed.version !== CURRENT_SAVE_VERSION || hasLegacyConflictingRunes(parsed)) {
-      const fresh = createDefaultSave();
-      fresh.diamonds = LEGACY_COMPENSATION_DIAMONDS;
-      fresh.compensationNotice =
-        '🎁 检测到旧版海克斯存档存在数据冲突，已为你安全重置并清理旧海克斯，发放补偿【💎 100万 钻石】！快去右上角「🏪 钻石商店」购买月卡/高级月卡与盲盒吧！';
-      if (parsed.settings) {
-        fresh.settings = {
-          ...createDefaultSettings(),
-          ...parsed.settings,
-        };
-      }
-      persistSaveData(fresh);
-      return fresh;
+    if (parsed.version !== 1 && parsed.version !== CURRENT_SAVE_VERSION) {
+      return createDefaultSave();
+    }
+    const migratedVersion = parsed.version !== CURRENT_SAVE_VERSION;
+    parsed.version = CURRENT_SAVE_VERSION;
+    const heroIds = ['barbarian', 'sorcerer', 'rogue'] as const;
+    if (heroIds.some(id => !parsed.heroes[id])) {
+      const defaults = createDefaultSave().heroes;
+      for (const id of heroIds) parsed.heroes[id] ??= defaults[id];
     }
 
     const hadSettings = Boolean(parsed.settings);
@@ -206,7 +189,10 @@ export function loadSaveData(): AccountSaveData {
       h.pets ??= {};
       h.autoCastSkills ??= {};
       if (!h.talents) h.talents = {};
-      if (!h.permanentRunes) h.permanentRunes = {};
+      h.permanentRunes ??= {};
+      for (const id of Object.keys(h.permanentRunes) as (keyof typeof RUNE_DEFS)[]) {
+        if (!Object.hasOwn(RUNE_DEFS, id)) delete h.permanentRunes[id];
+      }
       if (!h.highestRiftByDiff) h.highestRiftByDiff = { 1: 0, 2: 0, 3: 0, 4: 0 };
       if (!h.maxReachedRiftByDiff) {
         h.maxReachedRiftByDiff = {
@@ -236,7 +222,7 @@ export function loadSaveData(): AccountSaveData {
       Object.values(h.equipped).forEach(fixItem);
       h.backpack?.forEach(fixItem);
     });
-    if (migratedRainbow) {
+    if (migratedVersion || migratedRainbow) {
       persistSaveData(parsed);
     }
     return parsed;

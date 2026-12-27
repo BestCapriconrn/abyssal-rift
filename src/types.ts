@@ -223,6 +223,8 @@ export type PetId = 'ember' | 'moon' | 'star' | 'dragon' | 'chimera';
 export interface HeroProfile {
   specialization?: string;
   archiveDiscovered?: RuneId[];
+  rainbowPity?: number;
+  bestTrainingDps?: number;
   archiveCores?: number;
   archiveTickets?: number;
   wing?: { kind: number; archiveSeal?: RuneId };

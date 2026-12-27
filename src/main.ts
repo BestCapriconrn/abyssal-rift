@@ -62,14 +62,14 @@ function bootstrap(): void {
         loadedVersion = v;
       } else if (v !== loadedVersion && !bannerShown) {
         bannerShown = true;
-        saveNow();
+        const saved = saveNow();
         const bar = document.createElement('div');
         bar.className = 'update-banner';
-        bar.innerHTML = `🆕 游戏已更新到新版本！进度已自动存档，按 <b>F5</b> 或点击右侧按钮刷新即可体验 <button id="btn-update-reload">🔄 立即刷新</button> <button id="btn-update-later">稍后</button>`;
+        bar.innerHTML = `🆕 游戏已更新到新版本！${saved ? '进度已保存，刷新即可体验' : '浏览器未能写入存档，请先在设置中导出备份'} <button id="btn-update-reload">🔄 立即刷新</button> <button id="btn-update-later">稍后</button>`;
         document.body.appendChild(bar);
         bar.querySelector('#btn-update-reload')?.addEventListener('click', () => {
-          saveNow();
-          location.reload();
+          if (saveNow()) location.reload();
+          else bar.querySelector('#btn-update-reload')!.textContent = '存档失败 · 请先导出备份';
         });
         bar.querySelector('#btn-update-later')?.addEventListener('click', () => bar.remove());
       }
