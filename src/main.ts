@@ -4,6 +4,7 @@ import './sanctuary.css';
 import './refinement.css';
 import './chronicle.css';
 import './citadel.css';
+import './mobile.css';
 import { SoundEngine } from './engine/audio';
 import { DioramaRenderer } from './engine/dioramaRenderer';
 import { VfxManager } from './engine/vfx';

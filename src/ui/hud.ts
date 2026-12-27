@@ -105,6 +105,12 @@ export class GameUI {
   private pendingRuneChoices: RuneDef[] = [];
   private campTravelOpen = false;
   private nextTrainingPaint = 0;
+  private mobileHp!: HTMLElement;
+  private mobileResource!: HTMLElement;
+  private mobilePotions!: HTMLElement;
+  private mobileAuto!: HTMLButtonElement;
+  private readonly touchLayout = window.matchMedia('(max-width: 720px), (max-width: 1024px) and (pointer: coarse)');
+  private resetTouchStick!: () => void;
   private selectedSmithItemUid: string | null = null;
   private selectedReforgeItemUid: string | null = null;
   private selectedTemperType: AffixType = 'pctAtk';
@@ -232,7 +238,84 @@ export class GameUI {
     this.tooltipEl.className = 'item-tooltip';
     this.tooltipEl.style.display = 'none';
 
-    this.root.append(this.topContainer, this.toastStack, hint, consoleWrap, this.modalMount, this.tooltipEl);
+    const mobile = document.createElement('div');
+    mobile.className = 'touch-gamepad';
+    mobile.innerHTML = `
+      <div class="touch-stick" aria-label="拖动摇杆移动"><div class="touch-thumb"></div></div>
+      <div class="touch-quick">
+        <button type="button" data-touch="potion">血瓶 <span></span></button>
+        <button type="button" data-touch="interact">互动</button>
+        <button type="button" data-touch="auto" aria-pressed="false">自动</button>
+      </div>
+      <section class="touch-dock" aria-label="状态和快捷菜单">
+        <div class="touch-vitals">
+          <div class="touch-meter touch-health"><span>生命</span> <b></b></div>
+          <div class="touch-meter touch-resource"><span>能量</span> <b></b></div>
+        </div>
+        <div class="touch-menu">
+          <button type="button" data-touch="bag">背包</button>
+          <button type="button" data-touch="talents">天赋</button>
+          <button type="button" data-touch="settings">设置</button>
+        </div>
+      </section>`;
+    const stick = mobile.querySelector<HTMLElement>('.touch-stick')!;
+    const thumb = mobile.querySelector<HTMLElement>('.touch-thumb')!;
+    let pointer: number | null = null;
+    this.resetTouchStick = () => {
+      const id = pointer;
+      pointer = null;
+      if (id !== null && stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+      thumb.style.transform = '';
+      stick.classList.remove('tracking');
+      this.world?.setTouchMovement(0, 0);
+    };
+    const moveStick = (event: PointerEvent) => {
+      if (event.pointerId !== pointer || !this.world) return;
+      const rect = stick.getBoundingClientRect();
+      const radius = rect.width * 0.34;
+      const x = event.clientX - rect.left - rect.width / 2;
+      const y = event.clientY - rect.top - rect.height / 2;
+      const distance = Math.hypot(x, y);
+      const travel = Math.min(radius, distance);
+      const deadZone = radius * 0.18;
+      const factor = distance > 0 ? travel / distance : 0;
+      const strength = distance > deadZone ? (travel - deadZone) / (radius - deadZone) / distance : 0;
+      thumb.style.transform = `translate(${x * factor}px, ${y * factor}px)`;
+      this.world.setTouchMovement(x * strength, -y * strength);
+    };
+    stick.addEventListener('pointerdown', event => {
+      if (pointer !== null || !this.world || this.world.uiPaused || this.world.paused) return;
+      event.preventDefault();
+      pointer = event.pointerId;
+      stick.setPointerCapture(event.pointerId);
+      stick.classList.add('tracking');
+      this.world.sound.unlock();
+      moveStick(event);
+    });
+    stick.addEventListener('pointermove', moveStick);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      stick.addEventListener(type, event => {
+        if ((event as PointerEvent).pointerId === pointer) this.resetTouchStick();
+      });
+    }
+    window.addEventListener('blur', this.resetTouchStick);
+    window.addEventListener('resize', this.resetTouchStick);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.resetTouchStick();
+    });
+    this.mobileHp = mobile.querySelector('.touch-health b')!;
+    this.mobileResource = mobile.querySelector('.touch-resource b')!;
+    this.mobilePotions = mobile.querySelector('[data-touch="potion"] span')!;
+    this.mobileAuto = mobile.querySelector('[data-touch="auto"]')!;
+    mobile.querySelector('[data-touch="bag"]')?.addEventListener('click', () => this.toggleModal('inventory'));
+    mobile.querySelector('[data-touch="talents"]')?.addEventListener('click', () => this.toggleModal('talents'));
+    mobile.querySelector('[data-touch="settings"]')?.addEventListener('click', () => this.toggleModal('settings'));
+    mobile.querySelector('[data-touch="potion"]')?.addEventListener('click', () => this.potionCountEl?.closest('button')?.click());
+    mobile.querySelector('[data-touch="interact"]')?.addEventListener('click', () => {
+      if (this.world && !this.world.uiPaused && !this.world.paused) this.world.interactOrPickupNearest();
+    });
+    this.mobileAuto.addEventListener('click', () => this.skillBarEl.querySelector<HTMLButtonElement>('.master-auto-btn')?.click());
+    this.root.append(this.topContainer, this.toastStack, hint, consoleWrap, mobile, this.modalMount, this.tooltipEl);
 
     this.hpFillEl = consoleWrap.querySelector('#hud-hp-fill')!;
     this.hpValEl = consoleWrap.querySelector('#hud-hp-val')!;
@@ -515,7 +598,8 @@ export class GameUI {
     const cardInfo = getCardBonuses(save);
     const hasDailyBox = cardInfo.canClaimMonthlyBox || cardInfo.canClaimPremiumBox;
     const rightHtml = `
-      <nav class="citadel-actions gothic-frame-box" aria-label="功能入口">
+      <button class="touch-services hud-btn" type="button" aria-controls="game-services" aria-expanded="false">菜单</button>
+      <nav class="citadel-actions gothic-frame-box" id="game-services" aria-label="功能入口">
         <button class="hud-btn" id="btn-open-shop" style="border-color:#67e8f9;color:#cffafe;">
           营地补给 ${hasDailyBox ? '<span class="new-loot-badge" style="background:#0891b2;">可领</span>' : ''}
         </button>
@@ -541,6 +625,19 @@ export class GameUI {
 
     this.topContainer.dataset.mode = this.world.mode;
     this.topContainer.innerHTML = leftHtml + centerHtml + rightHtml;
+    const services = this.topContainer.querySelector<HTMLElement>('#game-services')!;
+    const serviceButton = this.topContainer.querySelector<HTMLButtonElement>('.touch-services')!;
+    const closeServices = () => {
+      services.classList.remove('touch-open');
+      serviceButton.setAttribute('aria-expanded', 'false');
+    };
+    serviceButton.onclick = () => {
+      const open = services.classList.toggle('touch-open');
+      serviceButton.setAttribute('aria-expanded', String(open));
+    };
+    services.addEventListener('click', event => {
+      if ((event.target as HTMLElement).closest('button')) closeServices();
+    });
     const travel = this.topContainer.querySelector<HTMLDetailsElement>('#camp-travel');
     travel?.addEventListener('toggle', () => {
       if (travel.isConnected) this.campTravelOpen = travel.open;
@@ -837,6 +934,8 @@ export class GameUI {
 
     // Master 1-Click All-Auto Combat Toggle Medallion
     const allAuto = this.world.isAllSkillsAutoCast();
+    this.mobileAuto.textContent = allAuto ? '自动中' : '一键自动';
+    this.mobileAuto.setAttribute('aria-pressed', String(allAuto));
     const masterAutoBtn = document.createElement('button');
     masterAutoBtn.type = 'button';
     masterAutoBtn.className = `master-auto-btn ${allAuto ? 'active' : ''}`;
@@ -874,6 +973,13 @@ export class GameUI {
     const resPct = Math.max(0, Math.min(100, (this.world.resource / this.world.maxResource) * 100));
     this.resFillEl.style.height = `${resPct.toFixed(1)}%`;
     this.resValEl.textContent = `${Math.floor(this.world.resource)}`;
+    if (this.touchLayout.matches) {
+      this.mobileHp.textContent = this.hpValEl.textContent;
+      this.mobileResource.textContent = this.resValEl.textContent;
+      this.mobileHp.parentElement!.style.setProperty('--fill', hpPct.toFixed(1) + '%');
+      this.mobileResource.parentElement!.style.setProperty('--fill', resPct.toFixed(1) + '%');
+      this.mobilePotions.textContent = String(this.world.potions);
+    }
 
     const reqXp = xpRequiredForLevel(this.world.hero.level + (this.world.hero.masteryLevel ?? 0));
     const isMax = this.world.hero.level >= MAX_HERO_LEVEL;
@@ -955,6 +1061,8 @@ export class GameUI {
   }
 
   private renderModal(): void {
+    this.root.classList.toggle('has-game-modal', this.activeModal !== 'none');
+    if (this.activeModal !== 'none') this.resetTouchStick();
     this.modalMount.innerHTML = '';
     if (this.activeModal === 'none') return;
 

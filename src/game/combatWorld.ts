@@ -1801,7 +1801,14 @@ export class CombatWorld {
     this.callbacks.onPromptRuneChoices(choices);
   }
 
+  private readonly touchMove = new THREE.Vector2();
+
+  public setTouchMovement(x: number, y: number): void {
+    this.touchMove.set(x, y);
+  }
+
   public clearInput(): void {
+    this.touchMove.set(0, 0);
     this.keys.clear();
     this.mouseButtons.left = false;
     this.mouseButtons.right = false;
@@ -4702,6 +4709,8 @@ export class CombatWorld {
     let inX = 0;
     let inY = 0;
     if (!this.activeDash) {
+      inX = this.touchMove.x;
+      inY = this.touchMove.y;
       if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) inY += 1;
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) inY -= 1;
       if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) inX += 1;
@@ -4712,7 +4721,9 @@ export class CombatWorld {
     if (inX !== 0 || inY !== 0) {
       moveVec.x = inX - inY;
       moveVec.z = -inX - inY;
-      moveVec.normalize().multiplyScalar(this.stats.moveSpeed * dt);
+      const strength = Math.min(1, Math.hypot(inX, inY));
+      moveVec.normalize().multiplyScalar(this.stats.moveSpeed * dt * strength);
+      if (this.touchMove.lengthSq() > 0) this.heroYaw = Math.atan2(moveVec.x, moveVec.z);
       this.heroPos.add(moveVec);
       this.clampToArena(this.heroPos);
 

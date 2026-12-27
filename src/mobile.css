@@ -1,0 +1,273 @@
+.touch-gamepad,
+.touch-services { display: none; }
+
+@media (max-width: 720px), (max-width: 1024px) and (pointer: coarse) {
+  :root {
+    --touch-top: max(8px, env(safe-area-inset-top));
+    --touch-left: max(8px, env(safe-area-inset-left));
+    --touch-right: max(8px, env(safe-area-inset-right));
+    --touch-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+  #game-canvas { touch-action: none; }
+  .gothic-altar-console,
+  .citadel-keybar { display: none; }
+
+  .citadel-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: var(--touch-top) var(--touch-right) 0 var(--touch-left);
+    box-sizing: border-box;
+  }
+  .citadel-location {
+    grid-area: 1 / 1;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    box-sizing: border-box;
+  }
+  .plaque-head-row { gap: 5px; align-items: center; }
+  .plaque-head-row > div:first-child { min-width: 0; }
+  .citadel-location .zone-title {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .citadel-location .zone-sub { display: none; }
+  .citadel-location .diff-badge { font-size: 9px; padding: 3px 4px; white-space: nowrap; }
+  .citadel-location .citadel-currency {
+    margin: 3px 0 0;
+    padding: 2px 0;
+    gap: 0 7px;
+    flex-wrap: wrap;
+    font-size: 10px;
+  }
+  .citadel-location .class-switcher {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .class-switcher .cls-btn {
+    display: grid;
+    grid-template-columns: 1fr;
+    place-items: center;
+    gap: 2px;
+    padding: 3px 1px;
+    min-height: 36px;
+    min-width: 0;
+    font-size: clamp(8px, 2.5vw, 12px);
+    white-space: nowrap;
+  }
+  .class-switcher .class-icon { width: 18px; height: 18px; }
+  .touch-services {
+    display: block;
+    grid-area: 1 / 2;
+    min-height: 44px;
+    padding-inline: 9px;
+    pointer-events: auto;
+  }
+  .citadel-actions {
+    display: none;
+    position: absolute;
+    top: calc(var(--touch-top) + 46px);
+    right: var(--touch-right);
+    grid-template-columns: minmax(0, 1fr);
+    width: min(52vw, 190px);
+    max-height: 63dvh;
+    overflow: auto;
+    box-sizing: border-box;
+    z-index: 2;
+  }
+  .citadel-actions.touch-open { display: grid; }
+  .citadel-actions .hud-btn { min-height: 40px; }
+  .hud-center-top { grid-area: 2 / 1 / 3 / -1; width: 100%; }
+  #camp-travel {
+    max-height: 42dvh;
+    overflow: auto;
+    box-sizing: border-box;
+  }
+  #camp-travel:not([open]) { margin-inline: 0 auto; padding: 5px 12px; }
+  #camp-travel > summary { padding-block: 4px; }
+  .expedition-cards-row {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 5px;
+  }
+  .exp-realm-card { min-width: 0; padding: 6px; }
+  .exp-card-head { flex-wrap: wrap; gap: 3px; }
+  .exp-card-sub { line-height: 1.15; }
+  .exp-launch-btn { min-height: 34px; }
+  .encounter-bars { gap: 4px; }
+  .boss-bar-box { padding: 5px 7px; }
+  .boss-name { font-size: 11px; }
+  .boss-phase { font-size: 11px; }
+  .rift-progress-box { padding: 5px 8px; }
+  .archive-floor-track { padding: 0 4px; }
+  .world-station-label { padding: 3px 5px; }
+  .world-station-label .st-title { font-size: 10px; }
+
+  .touch-gamepad {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 23;
+  }
+  .has-game-modal .touch-gamepad { display: none; }
+  .touch-stick {
+    position: absolute;
+    left: calc(var(--touch-left) + 5px);
+    bottom: calc(var(--touch-bottom) + 82px);
+    width: clamp(106px, 28vw, 130px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid #d6bb7b9e;
+    background:
+      radial-gradient(circle, transparent 45%, #c1a26755 45.6%, transparent 47%),
+      radial-gradient(circle, #222731b3 30%, #1b222980 72%);
+    box-shadow: inset 0 0 14px #090e18a0, 0 4px 12px #080e1650;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .touch-thumb {
+    width: 42%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid #d6bb7b;
+    background: radial-gradient(circle at 37% 29%, #87764d, #33353a 73%);
+    box-shadow: inset 0 0 0 4px #262631, 0 4px 10px #0007;
+    pointer-events: none;
+  }
+  .touch-stick.tracking .touch-thumb { border-color: #ffe2a0; }
+  .touch-quick {
+    position: absolute;
+    right: calc(var(--touch-right) + 4px);
+    bottom: calc(var(--touch-bottom) + 83px);
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 5px;
+    pointer-events: auto;
+  }
+  .touch-quick button[data-touch="auto"] { grid-column: 1 / -1; }
+  .touch-quick button,
+  .touch-menu button {
+    padding: 0 9px;
+    min-height: 42px;
+    border: 1px solid #927349;
+    border-radius: 5px;
+    background: linear-gradient(180deg,#352f2c,#141922);
+    color: #f2dfb5;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    touch-action: manipulation;
+  }
+  .touch-quick [data-touch="auto"][aria-pressed="true"] {
+    color: #c1f5c8;
+    border-color: #83b683;
+    background: #203c32;
+  }
+  .touch-dock {
+    position: absolute;
+    left: var(--touch-left);
+    right: var(--touch-right);
+    bottom: var(--touch-bottom);
+    display: grid;
+    gap: 4px;
+    max-width: 480px;
+    margin-inline: auto;
+    border: 1px solid #8b6e46;
+    border-radius: 7px;
+    padding: 4px;
+    background: #10151ced;
+    pointer-events: auto;
+  }
+  .touch-vitals,
+  .touch-menu {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0,1fr);
+    gap: 4px;
+  }
+  .touch-meter {
+    --fill: 0%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    min-width: 0;
+    padding: 2px 6px;
+    border: 1px solid #9f735c80;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #8c2639 var(--fill), #241a25 var(--fill));
+    color: #fff3e3;
+    font-size: 11px;
+  }
+  .touch-meter b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .touch-meter > span { flex-shrink: 0; }
+  .touch-resource { background: linear-gradient(90deg, #295a88 var(--fill), #222746 var(--fill)); }
+
+  #ui-root .toast-stack,
+  #ui-root:has(.boss-bar-box) .toast-stack,
+  #ui-root:has(.citadel-top[data-mode="camp"]) .toast-stack {
+    top: auto !important;
+    right: var(--touch-right) !important;
+    bottom: calc(var(--touch-bottom) + 185px) !important;
+    width: min(54vw, 235px) !important;
+  }
+  .toast-stack .toast-item { padding: 4px 6px; font-size: 10px; line-height: 1.2; }
+  .toast-stack .toast-item:nth-last-child(n + 3) { display: none; }
+  .training-report {
+    right: var(--touch-right);
+    bottom: calc(var(--touch-bottom) + 181px);
+    width: 165px;
+    font-size: 11px;
+    padding: 6px 8px;
+    z-index: 2;
+  }
+
+  .modal-backdrop {
+    padding: var(--touch-top) var(--touch-right) var(--touch-bottom) var(--touch-left);
+    box-sizing: border-box;
+  }
+  #ui-root .modal-card {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100% !important;
+    max-height: calc(100vh - var(--touch-top) - var(--touch-bottom)) !important;
+    max-height: calc(100dvh - var(--touch-top) - var(--touch-bottom)) !important;
+  }
+  #ui-root .modal-header { flex-wrap: wrap; padding: 8px; gap: 5px; }
+  #ui-root .modal-header .modal-title { font-size: 13px; min-width: 0; }
+  #ui-root .modal-body { padding: 8px; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
+  #ui-root .modal-body .hud-btn,
+  #ui-root .modal-header button { min-height: 38px; }
+  .d4-inv-3col.armory-layout,
+  .armory-layout .dual-compare-grid,
+  .talent-branches-grid,
+  .rune-choices-grid.draft-layout,
+  .workshop-grid { grid-template-columns: minmax(0,1fr); }
+  .d4-inv-3col.armory-layout { grid-template-areas: "examine" "bag" "character"; }
+  .armory-layout > .armory-bag .bag-grid { grid-template-columns: repeat(auto-fill,minmax(41px,1fr)); }
+  .draft-layout .rune-card { min-height: 0; padding: 10px; }
+  .draft-layout .draft-emblem { width: 38px; height: 38px; margin-bottom: 4px; }
+  .update-banner { max-width: calc(100% - 16px); box-sizing: border-box; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .touch-stick { width: 96px; bottom: calc(var(--touch-bottom) + 6px); }
+  .touch-quick { bottom: calc(var(--touch-bottom) + 6px); }
+  .touch-dock { left: 123px; right: 123px; }
+  .citadel-location { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 8px; }
+  .citadel-location .plaque-head-row { grid-area: 1 / 1; }
+  .citadel-location .citadel-currency { grid-area: 2 / 1; }
+  .citadel-location .class-switcher { grid-area: 1 / 2 / 3 / 3; display: flex; margin: 0; }
+  .class-switcher .cls-btn { width: auto; padding-inline: 6px; }
+  .class-switcher .class-icon { display: none; }
+}

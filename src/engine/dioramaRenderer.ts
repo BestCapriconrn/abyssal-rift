@@ -167,7 +167,8 @@ export class DioramaRenderer {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const aspect = w / h;
-    const viewHeight = this.frustumHeight * (this.campView ? 1.24 : 1);
+    const portraitScale = w <= 720 && aspect < 0.75 ? Math.min(1.22, 0.75 / aspect) : 1;
+    const viewHeight = this.frustumHeight * (this.campView ? 1.24 : 1) * portraitScale;
     this.camera.left = (-viewHeight * aspect) / 2;
     this.camera.right = (viewHeight * aspect) / 2;
     this.camera.top = viewHeight / 2;
