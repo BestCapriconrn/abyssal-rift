@@ -1,6 +1,7 @@
 import { addSceneArt } from './sceneArt';
 import { decoratePerimeterAndProps } from './artwork';
 import { disposeOwned } from './disposeOwned';
+import { WorldFog } from './worldFog';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPixelatedPass } from 'three/examples/jsm/postprocessing/RenderPixelatedPass.js';
@@ -31,7 +32,7 @@ export class DioramaRenderer {
 
   private ambientLight: THREE.AmbientLight;
   private dirLight: THREE.DirectionalLight;
-  private backdropTexture: THREE.Texture;
+  private readonly fogBank: WorldFog;
   private raycaster = new THREE.Raycaster();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -60,9 +61,9 @@ export class DioramaRenderer {
     this.renderer.shadowMap.type = THREE.BasicShadowMap; // Crisp pixel-art hard shadows!
 
     this.scene = new THREE.Scene();
-    this.backdropTexture = new THREE.TextureLoader().load('/art/abyssal-backdrop.jpg');
-    this.backdropTexture.colorSpace = THREE.SRGBColorSpace;
-    this.scene.background = this.backdropTexture;
+    this.scene.background = new THREE.Color(0x07090e);
+    this.fogBank = new WorldFog();
+    this.scene.add(this.fogBank);
 
     const aspect = window.innerWidth / window.innerHeight;
     this.camera = new THREE.OrthographicCamera(
@@ -195,7 +196,8 @@ export class DioramaRenderer {
     }
 
     const pal = BIOME_PALETTES[biome];
-    this.scene.background = this.backdropTexture;
+    (this.scene.background as THREE.Color).setHex(pal.bgHex).multiplyScalar(0.45);
+    this.fogBank.setBiome(biome, halfExtent, pal.bgHex);
     this.scene.fog = new THREE.FogExp2(biome === 'camp' ? 0x1b2430 : pal.fogHex, biome === 'camp' ? 0.0065 : 0.0085);
     this.ambientLight.color.setHex(pal.ambientHex);
     this.ambientLight.intensity = biome === 'camp' ? 1.55 : 1.38;
@@ -386,6 +388,7 @@ export class DioramaRenderer {
   }
 
   public updateCamera(targetPos: THREE.Vector3, dt: number): void {
+    this.fogBank.advance(dt);
     this.cameraTarget.lerp(targetPos, Math.min(1, dt * 8.5));
 
     let shakeX = 0;
