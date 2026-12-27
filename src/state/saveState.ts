@@ -301,7 +301,11 @@ export function exportSaveAsJsonFile(data: AccountSaveData): void {
 export function importSaveFromJsonString(raw: string): AccountSaveData | null {
   try {
     const candidate = JSON.parse(raw) as AccountSaveData;
-    if (!candidate || candidate.version !== 1 || !candidate.heroes?.barbarian) {
+    if (
+      !candidate ||
+      (candidate.version !== CURRENT_SAVE_VERSION && candidate.version !== 1) ||
+      !candidate.heroes?.barbarian
+    ) {
       return null;
     }
     localStorage.setItem(SAVE_KEY, JSON.stringify(candidate));

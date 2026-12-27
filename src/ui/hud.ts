@@ -2689,6 +2689,7 @@ export class GameUI {
     });
     importInput?.addEventListener('change', async () => {
       const file = importInput.files?.[0];
+      importInput.value = '';
       if (!file) return;
       const text = await file.text();
       const loaded = importSaveFromJsonString(text);
@@ -2702,7 +2703,11 @@ export class GameUI {
       this.world.rebuildHeroMesh();
       this.world.enterCamp();
       this.closeModal();
-      this.showToast('📥 存档恢复成功！', 'legendary');
+      this.showToast(
+        loaded.compensationNotice ?? '📥 存档恢复成功！角色、装备、钻石与进度已全部同步。',
+        'legendary'
+      );
+      loaded.compensationNotice = undefined;
       this.onStateChanged();
     });
 
