@@ -3410,7 +3410,8 @@ export class CombatWorld {
     const dropMult =
       (isBossRaid ? 4.5 : isSanctum ? 2.8 : diffCfg.dropRateMult) * (1 + this.stats.dropBonus / 100);
     if (this.biome === 'rainbow' && m.isBoss) {
-      this.spawnItemDrop(generateRainbowItem(this.hero.level),m.pos);
+      const luckBonus = (this.activeRunes.primal_omen ?? 0) * 2 + (this.hero.mastery?.luck ?? 0) * 0.2;
+      this.spawnItemDrop(generateRainbowItem(this.hero.level, undefined, luckBonus), m.pos);
     } else if (isBossRaid) {
       if (m.isBoss) {
         if (this.hero.level >= 50) {

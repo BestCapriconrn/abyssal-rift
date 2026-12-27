@@ -187,13 +187,28 @@ export function bloodReroll(save: AccountSaveData, item: Item, index: number): b
   return true;
 }
 
-export function generateRainbowItem(heroLevel:number, forcedSlot?:EquipSlot):Item {
+export function generateRainbowItem(heroLevel: number, forcedSlot?: EquipSlot, luckBonus = 0): Item {
   const slot = forcedSlot ?? pick(Object.keys(SLOT_LABELS) as EquipSlot[]);
   const piece = SET_DEFS.prism_set.pieces[slot];
-  const item = buildItemStats({name:piece.name,slot,subTypeLabel:piece.subType,icon:piece.icon,rarity:'rainbow',
-    itemPower:Math.round((35+12*heroLevel)*RARITY_META.rainbow.powerMult*2),reqLevel:1,
-    classRestriction:null,setId:'prism_set'});
-  return {...item,isGrowthSet:true,growthLevel:0,growthSouls:0,growthSyncedHeroLv:heroLevel};
+  const roll = Math.random();
+  const primalChance = Math.min(0.45, 0.12 + luckBonus * 0.015);
+  const ancientChance = Math.min(0.85, primalChance + 0.33 + luckBonus * 0.025);
+  const qualityTier: EquipmentQuality =
+    roll < primalChance ? 'primal' : roll < ancientChance ? 'ancient' : 'normal';
+  const qMult = QUALITY_TIER_META[qualityTier].powerMult;
+  const item = buildItemStats({
+    name: piece.name,
+    slot,
+    subTypeLabel: piece.subType,
+    icon: piece.icon,
+    rarity: 'rainbow',
+    qualityTier,
+    itemPower: Math.round((35 + 12 * heroLevel) * RARITY_META.rainbow.powerMult * 2 * qMult),
+    reqLevel: 1,
+    classRestriction: null,
+    setId: 'prism_set',
+  });
+  return { ...item, isGrowthSet: true, growthLevel: 0, growthSouls: 0, growthSyncedHeroLv: heroLevel };
 }
 
 export const SLOT_LABELS: Record<EquipSlot, string> = {
