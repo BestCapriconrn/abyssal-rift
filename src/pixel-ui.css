@@ -1,0 +1,664 @@
+/* =========================================================================
+   PIXEL-ART UI THEME LAYER
+   Matches the 2.5D pixel diorama: pixel font, hard bevel frames,
+   no rounded corners, no blur, stepped bars & pixel-circle globes.
+   Loaded after style.css so it overrides it.
+   ========================================================================= */
+
+@font-face {
+  font-family: 'Zpix';
+  src: url('/fonts/zpix.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --px-ink: #0a0807;          /* outer outline */
+  --px-dark: #1c1510;         /* frame shadow */
+  --px-gold: #b8893f;         /* frame main */
+  --px-gold-hi: #f2cf7a;      /* frame highlight */
+  --px-gold-lo: #5e4220;      /* frame lowlight */
+  --px-panel: #17141d;        /* panel fill */
+  --px-panel-2: #201b27;      /* raised fill */
+  --px-panel-3: #2b2433;      /* hover fill */
+  --px-text: #efe4cc;
+  --px-dim: #9c8f7a;
+}
+
+/* ---------- Global pixel typography ---------- */
+html,
+body,
+#ui-root,
+#ui-root *,
+#floating-layer *,
+.item-tooltip,
+.item-tooltip *,
+.update-banner,
+.update-banner *,
+button,
+input {
+  font-family: 'Zpix', 'Microsoft YaHei', monospace !important;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+  letter-spacing: 0;
+}
+
+/* Kill all rounded corners & soft shadows in UI (globes re-shaped below) */
+#ui-root *,
+#floating-layer *,
+.item-tooltip,
+.update-banner,
+.update-banner * {
+  border-radius: 0 !important;
+}
+
+#ui-root,
+#floating-layer {
+  image-rendering: pixelated;
+}
+
+/* ---------- Pixel frame mixin (applied to panels / cards / modals) ---------- */
+.hud-panel,
+.modal-card,
+.item-tooltip,
+.compare-card,
+.paperdoll-box,
+.inspector-box,
+.settings-section,
+.talent-tier-block,
+.stackable-shelf,
+.d4-upper-deck,
+.d4-equip-bar,
+.controls-hint,
+.toast-item,
+.world-station-label,
+.update-banner {
+  background: var(--px-panel) !important;
+  border: 2px solid var(--px-ink) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--px-gold),
+    inset 2px 2px 0 2px var(--px-gold-hi),
+    inset -2px -2px 0 2px var(--px-gold-lo),
+    inset 0 0 0 6px var(--px-dark),
+    4px 4px 0 0 rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: none !important;
+}
+
+/* Subtle 2px dither texture on large surfaces */
+.modal-card,
+.d4-upper-deck,
+.d4-equip-bar,
+.paperdoll-box,
+.settings-section,
+.talent-tier-block {
+  background-color: var(--px-panel) !important;
+  background-image:
+    repeating-conic-gradient(rgba(255, 255, 255, 0.022) 0% 25%, transparent 0% 50%) !important;
+  background-size: 4px 4px !important;
+}
+
+.modal-card {
+  padding: 4px;
+}
+.modal-header {
+  background: #241c14 !important;
+  border-bottom: 2px solid var(--px-ink) !important;
+  box-shadow: inset 0 -2px 0 var(--px-gold-lo), inset 0 2px 0 var(--px-gold-hi) !important;
+  padding: 10px 14px !important;
+}
+.modal-title {
+  font-size: 16px !important;
+  color: var(--px-gold-hi) !important;
+  text-shadow: 2px 2px 0 var(--px-ink) !important;
+}
+.modal-backdrop {
+  background:
+    repeating-conic-gradient(rgba(0, 0, 0, 0.82) 0% 25%, rgba(0, 0, 0, 0.66) 0% 50%) !important;
+  background-size: 4px 4px !important;
+}
+
+/* Compare-card colour borders keep rarity hint via outline */
+.compare-card,
+.inspector-box {
+  padding: 12px !important;
+}
+
+/* ---------- Pixel buttons (raised bevel, press-down on click) ---------- */
+.hud-btn,
+.close-btn,
+.cls-btn,
+.seg-btn,
+.filter-pill,
+.d4-open-bag-cta,
+.enter-rift-cta,
+.equip-action-btn,
+.diff-badge,
+.update-banner button,
+.stack-item-box {
+  border: 2px solid var(--px-ink) !important;
+  background: var(--px-panel-2) !important;
+  color: var(--px-text) !important;
+  box-shadow:
+    inset -2px -2px 0 0 rgba(0, 0, 0, 0.55),
+    inset 2px 2px 0 0 rgba(255, 255, 255, 0.14),
+    2px 2px 0 0 rgba(0, 0, 0, 0.8) !important;
+  text-shadow: 1px 1px 0 var(--px-ink) !important;
+  transition: none !important;
+  filter: none !important;
+  font-size: 12px !important;
+}
+.hud-btn:hover,
+.close-btn:hover,
+.cls-btn:hover,
+.seg-btn:hover,
+.filter-pill:hover,
+.d4-open-bag-cta:hover,
+.equip-action-btn:hover,
+.stack-item-box:hover,
+.update-banner button:hover {
+  background: var(--px-panel-3) !important;
+  color: #fff !important;
+  transform: none !important;
+}
+.enter-rift-cta:hover {
+  transform: none !important;
+  filter: brightness(1.15) !important;
+}
+.hud-btn:active,
+.close-btn:active,
+.cls-btn:active,
+.seg-btn:active,
+.filter-pill:active,
+.d4-open-bag-cta:active,
+.enter-rift-cta:active,
+.equip-action-btn:active,
+.stack-item-box:active,
+.update-banner button:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow:
+    inset 2px 2px 0 0 rgba(0, 0, 0, 0.6),
+    inset -2px -2px 0 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Selected / active states: gold pixel fill */
+.cls-btn.active,
+.seg-btn.active,
+.filter-pill.active {
+  background: #6b4a17 !important;
+  color: #fff1c7 !important;
+  box-shadow:
+    inset -2px -2px 0 0 #3b260a,
+    inset 2px 2px 0 0 #e3b55a,
+    2px 2px 0 0 rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Primary CTA buttons */
+.enter-rift-cta {
+  background: #5a1f9a !important;
+  box-shadow:
+    inset -3px -3px 0 0 #2c0c52,
+    inset 3px 3px 0 0 #a970f0,
+    3px 3px 0 0 rgba(0, 0, 0, 0.85) !important;
+  font-size: 12px !important;
+  padding: 9px 16px !important;
+}
+#btn-enter-sanctum {
+  background: #136b37 !important;
+  box-shadow:
+    inset -3px -3px 0 0 #073a1c,
+    inset 3px 3px 0 0 #4cf08a,
+    3px 3px 0 0 rgba(0, 0, 0, 0.85) !important;
+}
+.equip-action-btn {
+  background: #8a5512 !important;
+  box-shadow:
+    inset -3px -3px 0 0 #4a2b05,
+    inset 3px 3px 0 0 #f0b95a,
+    2px 2px 0 0 rgba(0, 0, 0, 0.8) !important;
+  font-size: 12px !important;
+}
+.equip-action-btn:disabled {
+  background: #3a1a1e !important;
+  box-shadow: inset 0 0 0 2px #6b1d26 !important;
+  color: #ffaab4 !important;
+}
+.d4-open-bag-cta {
+  background: #4d3315 !important;
+  color: #ffe6a8 !important;
+}
+#btn-bottom-talent-open {
+  background: #17304f !important;
+}
+
+/* ---------- Top HUD ---------- */
+.zone-title {
+  font-size: 12px !important;
+  color: var(--px-gold-hi) !important;
+  text-shadow: 2px 2px 0 var(--px-ink);
+}
+.zone-sub,
+.currency-row,
+.rift-prog-head,
+.boss-name {
+  font-size: 12px !important;
+  text-shadow: 1px 1px 0 var(--px-ink);
+}
+
+/* ---------- Stepped pixel progress bars ---------- */
+.bar-track,
+.xp-track {
+  background: #0c0a10 !important;
+  border: 2px solid var(--px-ink) !important;
+  box-shadow: inset 0 0 0 1px #3a2f22 !important;
+  position: relative;
+}
+.bar-track {
+  height: 14px !important;
+}
+.xp-track {
+  height: 10px !important;
+}
+.bar-fill-rift,
+.bar-fill-boss,
+.xp-fill {
+  transition: none !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+}
+.bar-fill-rift {
+  background: #a463f0 !important;
+}
+.bar-fill-boss {
+  background: #d8262e !important;
+}
+.xp-fill {
+  background: #e6b23e !important;
+}
+/* Segment ticks every 8px */
+.bar-track::after,
+.xp-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(0, 0, 0, 0.45) 6px 8px);
+}
+
+/* ---------- Diablo globes as pixel circles ---------- */
+/* 16-step pixel-circle polygon */
+.d4-globe-bezel,
+.d4-globe-cavity,
+.d4-globe-glass-shine {
+  border-radius: 0 !important;
+  clip-path: polygon(
+    35% 0%, 65% 0%, 65% 4%, 77% 4%, 77% 8%, 85% 8%, 85% 12%, 89% 12%, 89% 16%, 92% 16%, 92% 23%, 96% 23%,
+    96% 35%, 100% 35%, 100% 65%, 96% 65%, 96% 77%, 92% 77%, 92% 84%, 89% 84%, 89% 88%, 85% 88%, 85% 92%,
+    77% 92%, 77% 96%, 65% 96%, 65% 100%, 35% 100%, 35% 96%, 23% 96%, 23% 92%, 15% 92%, 15% 88%, 11% 88%,
+    11% 84%, 8% 84%, 8% 77%, 4% 77%, 4% 65%, 0% 65%, 0% 35%, 4% 35%, 4% 23%, 8% 23%, 8% 16%, 11% 16%,
+    11% 12%, 15% 12%, 15% 8%, 23% 8%, 23% 4%, 35% 4%
+  );
+}
+.d4-globe-bezel {
+  background: var(--px-gold) !important;
+  box-shadow: none !important;
+  padding: 6px !important;
+}
+.d4-globe-bezel::before {
+  display: none !important;
+}
+.d4-globe-housing {
+  filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.85));
+}
+.d4-globe-cavity {
+  background: #0b080c !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+.d4-globe-liquid {
+  left: 0 !important;
+  width: 100% !important;
+  transition: none !important;
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.35) !important;
+}
+.d4-blood-liquid {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 6px, rgba(0, 0, 0, 0.12) 6px 8px),
+    #c4141f !important;
+}
+/* Stepped pixel meniscus instead of smooth wave */
+.d4-globe-liquid::before,
+.d4-globe-liquid::after {
+  border-radius: 0 !important;
+  height: 4px !important;
+  top: -4px !important;
+  width: 100% !important;
+  opacity: 1 !important;
+  animation: pxSlosh 0.8s steps(2) infinite !important;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 8px, transparent 8px 16px) !important;
+}
+.d4-globe-liquid::after {
+  display: none !important;
+}
+@keyframes pxSlosh {
+  from { transform: translateX(0); }
+  to { transform: translateX(8px); }
+}
+/* Pixel glass highlight: hard-edged rectangles */
+.d4-globe-glass-shine {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.42)) 26% 18% / 18% 8% no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.28)) 20% 28% / 8% 12% no-repeat !important;
+  box-shadow: none !important;
+}
+.d4-globe-val {
+  font-size: 16px !important;
+  text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000 !important;
+}
+.d4-globe-max,
+.d4-globe-tag {
+  font-size: 12px !important;
+  text-shadow: 1px 1px 0 #000, -1px 0 0 #000 !important;
+}
+.d4-potion-dock {
+  background: #4a1019 !important;
+  border: 2px solid var(--px-ink) !important;
+  box-shadow: inset 0 0 0 2px #d4924a, 2px 2px 0 #000 !important;
+  font-size: 12px !important;
+}
+.d4-potion-dock:hover {
+  transform: none !important;
+  background: #6a1824 !important;
+}
+
+/* ---------- Skill & equipment slots: inset pixel wells ---------- */
+.skill-slot,
+.d4-quick-eq-slot,
+.item-cell,
+.equip-slot-cell {
+  background: #0f0d14 !important;
+  border: 2px solid var(--px-ink) !important;
+  box-shadow:
+    inset 2px 2px 0 0 rgba(0, 0, 0, 0.7),
+    inset -2px -2px 0 0 rgba(255, 255, 255, 0.07),
+    0 0 0 2px #3d3226 !important;
+  transition: none !important;
+}
+.skill-slot:hover,
+.d4-quick-eq-slot:hover,
+.item-cell:not(.empty):hover,
+.equip-slot-cell:hover {
+  transform: none !important;
+  background: #1d1924 !important;
+  box-shadow:
+    inset 2px 2px 0 0 rgba(0, 0, 0, 0.7),
+    0 0 0 2px var(--px-gold-hi) !important;
+}
+.item-cell.selected,
+.equip-slot-cell.selected {
+  outline: none !important;
+  box-shadow:
+    inset 0 0 0 2px #000,
+    0 0 0 2px #ffe066,
+    0 0 0 4px #000 !important;
+}
+.skill-name-short,
+.skill-key,
+.qe-slot-name,
+.d4-eq-bar-label {
+  font-size: 12px !important;
+  text-shadow: 1px 1px 0 #000 !important;
+}
+.skill-name-short {
+  line-height: 1.15 !important;
+}
+.skill-cd-mask {
+  background:
+    repeating-conic-gradient(rgba(0, 0, 0, 0.92) 0% 25%, rgba(0, 0, 0, 0.7) 0% 50%) !important;
+  background-size: 4px 4px !important;
+}
+.skill-cd-num {
+  font-size: 16px !important;
+  text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000 !important;
+}
+
+/* Rarity colouring on slots -> hard pixel ring instead of soft glow */
+.item-cell.rarity-common, .d4-quick-eq-slot.rarity-common { box-shadow: inset 2px 2px 0 rgba(0,0,0,.7), 0 0 0 2px #7b8494 !important; }
+.item-cell.rarity-magic, .d4-quick-eq-slot.rarity-magic { background: #0f1a33 !important; box-shadow: inset 2px 2px 0 rgba(0,0,0,.7), 0 0 0 2px #3b82f6 !important; }
+.item-cell.rarity-rare, .d4-quick-eq-slot.rarity-rare { background: #2a220a !important; box-shadow: inset 2px 2px 0 rgba(0,0,0,.7), 0 0 0 2px #eab308 !important; }
+.item-cell.rarity-legendary, .d4-quick-eq-slot.rarity-legendary { background: #331805 !important; box-shadow: inset 2px 2px 0 rgba(0,0,0,.7), 0 0 0 2px #ff6a00, 0 0 0 4px #5a2500 !important; }
+.item-cell.rarity-mythic, .d4-quick-eq-slot.rarity-mythic { background: #33070f !important; box-shadow: inset 2px 2px 0 rgba(0,0,0,.7), 0 0 0 2px #ff1744, 0 0 0 4px #5a0614 !important; }
+.item-cell.rarity-set, .d4-quick-eq-slot.rarity-set { background: #05301a !important; box-shadow: inset 2px 2px 0 rgba(0,0,0,.7), 0 0 0 2px #00ff66, 0 0 0 4px #04401f !important; }
+
+/* Ancient & Primal special double-rimmed pixel frames for Red & Green items! */
+.item-cell.quality-ancient, .d4-quick-eq-slot.quality-ancient {
+  box-shadow: inset 0 0 0 2px #ffd166, 0 0 0 2px #ff9900, 0 0 0 4px #000 !important;
+}
+.item-cell.quality-primal, .d4-quick-eq-slot.quality-primal {
+  box-shadow: inset 0 0 0 2px #ffe066, 0 0 0 2px #ff00aa, 0 0 0 4px #00ff88 !important;
+}
+.loot-label.quality-ancient {
+  border-color: #ffd166 !important;
+  box-shadow: 0 0 0 2px #854d0e, 3px 3px 0 #000 !important;
+}
+.loot-label.quality-primal {
+  border-color: #ff2e93 !important;
+  color: #ffe6fb !important;
+  background: #29061e !important;
+  box-shadow: 0 0 0 2px #ffe066, 4px 4px 0 #000 !important;
+}
+
+/* Corner tags as tiny pixel chips */
+.cell-lock-tag,
+.cell-new-dot,
+.new-loot-badge,
+.stack-count-badge,
+.compare-tag-pill {
+  border: 1px solid #000 !important;
+  box-shadow: 1px 1px 0 #000 !important;
+  animation: none !important;
+  font-size: 12px !important;
+  line-height: 1.1;
+}
+.cell-lock-tag,
+.cell-new-dot,
+.cell-lv-tag,
+.cell-upg-tag {
+  font-size: 12px !important;
+  transform: scale(0.84);
+  transform-origin: top right;
+  text-shadow: 1px 1px 0 #000;
+}
+.cell-lv-tag {
+  transform-origin: bottom right;
+}
+.cell-upg-tag,
+.cell-new-dot {
+  transform-origin: top left;
+}
+.cell-new-dot {
+  transform-origin: bottom left;
+}
+
+/* ---------- Text sizing: pixel font renders sharp at 12px multiples ---------- */
+.stats-list,
+.stat-line,
+.attr-group-title,
+.setting-label,
+.tt-affix,
+.tt-req-ok,
+.tt-req-bad,
+.tt-sub,
+.tt-aspect,
+.tt-set-box,
+.compare-card,
+.toast-item,
+.world-station-label .st-sub,
+.loot-label,
+.rune-pill,
+.xp-meta,
+.controls-hint {
+  font-size: 12px !important;
+}
+.tt-name,
+.tt-base,
+.world-station-label .st-title,
+.settings-sec-title {
+  font-size: 12px !important;
+  text-shadow: 1px 1px 0 #000;
+}
+.attr-group-title,
+.settings-sec-title {
+  border-bottom: 2px dashed #5e4220 !important;
+  color: var(--px-gold-hi) !important;
+}
+.tt-divider {
+  height: 2px !important;
+  background: repeating-linear-gradient(90deg, #5e4220 0 4px, transparent 4px 8px) !important;
+}
+.tt-aspect,
+.tt-set-box {
+  border: 2px solid currentColor !important;
+  box-shadow: 2px 2px 0 #000 !important;
+}
+
+/* ---------- Floating world text: hard pixel outlines ---------- */
+.dmg-float {
+  font-size: 16px !important;
+  text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000 !important;
+}
+.dmg-crit {
+  font-size: 24px !important;
+  color: #ffd23a !important;
+}
+.dmg-notice {
+  font-size: 24px !important;
+}
+.dmg-heal,
+.dmg-playerHit {
+  font-size: 16px !important;
+}
+.loot-label {
+  background: #0d0b11 !important;
+  border-width: 2px !important;
+  box-shadow: 2px 2px 0 #000 !important;
+  text-shadow: 1px 1px 0 #000;
+}
+.world-station-label {
+  padding: 6px 10px !important;
+}
+
+/* ---------- Toasts ---------- */
+.toast-item {
+  animation: pxPop 0.15s steps(3) !important;
+  padding: 8px 14px !important;
+}
+.toast-item.tone-warn {
+  box-shadow: inset 0 0 0 2px #e0333f, inset 0 0 0 6px var(--px-dark), 4px 4px 0 rgba(0,0,0,.75) !important;
+}
+.toast-item.tone-legendary {
+  box-shadow: inset 0 0 0 2px #ff8a1a, inset 0 0 0 6px var(--px-dark), 4px 4px 0 rgba(0,0,0,.75) !important;
+}
+@keyframes pxPop {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- Cards: runes, difficulty, talents ---------- */
+.rune-card,
+.diff-card,
+.talent-node-card {
+  background: var(--px-panel-2) !important;
+  border: 2px solid var(--px-ink) !important;
+  box-shadow:
+    inset 0 0 0 2px #4c5d82,
+    inset 2px 2px 0 2px rgba(255, 255, 255, 0.1),
+    4px 4px 0 rgba(0, 0, 0, 0.8) !important;
+  transition: none !important;
+}
+.rune-card:hover,
+.diff-card:hover,
+.talent-node-card:hover {
+  transform: translate(-2px, -2px) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--px-gold-hi),
+    6px 6px 0 rgba(0, 0, 0, 0.85) !important;
+}
+.rune-card.tier-epic { box-shadow: inset 0 0 0 2px #a855f7, 4px 4px 0 rgba(0,0,0,.8) !important; }
+.rune-card.tier-ancient { box-shadow: inset 0 0 0 2px #ff8800, 4px 4px 0 rgba(0,0,0,.8) !important; }
+.diff-card.selected,
+.talent-node-card.invested {
+  background: #2e2414 !important;
+  box-shadow: inset 0 0 0 2px #f5b942, 4px 4px 0 rgba(0,0,0,.8) !important;
+}
+.talent-node-card.maxed {
+  box-shadow: inset 0 0 0 2px #2eff7a, 4px 4px 0 rgba(0,0,0,.8) !important;
+}
+.talent-connector {
+  font-size: 12px !important;
+  color: var(--px-gold-hi) !important;
+}
+
+/* ---------- Pixel range slider ---------- */
+.d4-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  background: #0c0a10;
+  border: 2px solid var(--px-ink);
+  box-shadow: inset 0 0 0 1px #3a2f22;
+}
+.d4-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 18px;
+  background: var(--px-gold-hi);
+  border: 2px solid var(--px-ink);
+  box-shadow: inset -2px -2px 0 var(--px-gold-lo);
+  cursor: pointer;
+}
+.d4-slider::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  background: var(--px-gold-hi);
+  border: 2px solid var(--px-ink);
+  border-radius: 0;
+}
+
+/* ---------- Pixel scrollbars ---------- */
+#ui-root ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+#ui-root ::-webkit-scrollbar-track {
+  background: #0c0a10;
+  border-left: 2px solid #000;
+}
+#ui-root ::-webkit-scrollbar-thumb {
+  background: var(--px-gold);
+  border: 2px solid #000;
+  box-shadow: inset -2px -2px 0 var(--px-gold-lo);
+}
+
+/* ---------- Update banner ---------- */
+.update-banner {
+  background: #0f3d21 !important;
+  box-shadow:
+    inset 0 0 0 2px #2eff7a,
+    inset 0 0 0 6px #072414,
+    4px 4px 0 rgba(0, 0, 0, 0.8) !important;
+  font-size: 12px !important;
+  padding: 12px 16px !important;
+}
+.update-banner button {
+  background: #166534 !important;
+}
+
+/* Upper deck & equip bar join seamlessly like one pixel console */
+.d4-upper-deck {
+  border-bottom: 2px solid var(--px-ink) !important;
+}
+.d4-equip-bar {
+  margin-top: -2px;
+}
+
+.resource-low::after { content: "资源不足"; position: absolute; inset: auto 0 0; background: #371820; color: #ffc5b6; text-align: center; font-size: 10px; pointer-events: none; }

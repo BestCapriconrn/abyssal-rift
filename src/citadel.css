@@ -1,0 +1,1102 @@
+/* ==========================================================================
+   DIABLO-IV GOTHIC ALTAR HUD & ORNATE FILIGREE PANEL SYSTEM (v17)
+   Replaces sparse 4-corner flat boxes with a cohesive, richly sculpted
+   dark-fantasy Nephalem Altar Console, 3D Blood/Essence Globes,
+   4x3 Painted Class Skill Medallions, and Top-Center Expedition Command Bar.
+   ========================================================================== */
+
+:root {
+  --goth-gold-bright: #f6dca8;
+  --goth-gold: #c99e5a;
+  --goth-gold-dark: #7a5b2e;
+  --goth-obsidian: #0d0f16;
+  --goth-slate: #171a24;
+  --goth-crimson: #b91c3c;
+  --goth-ember: #ff7a2f;
+}
+
+body {
+  background: #07090e url('/art/abyssal-backdrop.jpg') center center / cover no-repeat fixed;
+}
+
+/* ---------- Universal Ornate Gothic Frame Treatment ---------- */
+.gothic-frame-box,
+.modal-card,
+.paperdoll-box,
+.compare-card,
+.talent-tier-block,
+.rune-card,
+.diff-card,
+.settings-section,
+.item-tooltip {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(196, 142, 74, 0.13) 0%, transparent 65%),
+    linear-gradient(165deg, rgba(34, 30, 33, 0.96) 0%, rgba(18, 20, 29, 0.97) 55%, rgba(10, 12, 18, 0.98) 100%);
+  border: 1px solid #9c7a49;
+  border-radius: 4px;
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(10, 10, 14, 0.95),
+    inset 0 0 0 2px #12131c,
+    inset 0 0 0 3px rgba(186, 145, 86, 0.34),
+    inset 0 1px 0 rgba(255, 228, 179, 0.35);
+}
+
+/* Corner Gilded Diamond Finials on Major Panels */
+.gothic-frame-box::before,
+.modal-card::before {
+  content: '❖';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 1;
+  color: #ebd09e;
+  text-shadow: 0 0 8px rgba(255, 174, 66, 0.8), 0 1px 2px #000;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* ---------- Top 3-Crown Floating Gothic Command Cards (Transparent Between!) ---------- */
+.citadel-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(275px, 340px) minmax(440px, 1fr) minmax(245px, 310px);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* 1) Top-Left: Standalone Sanctuary Crest Plaque */
+.citadel-location {
+  pointer-events: auto;
+  padding: 11px 14px 12px;
+  background:
+    linear-gradient(180deg, rgba(20, 16, 22, 0.88), rgba(11, 13, 20, 0.96)),
+    url('/art/gothic-frame.png') center top / 100% 78px no-repeat;
+  border: 1.5px solid #c39a5d;
+  border-radius: 6px;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.86),
+    inset 0 0 0 2px #0d0f16,
+    inset 0 0 0 3px rgba(214, 170, 98, 0.42),
+    inset 0 1px 16px rgba(255, 205, 128, 0.14);
+}
+
+.plaque-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.citadel-location .zone-title {
+  color: #fae5b8;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 4px #000, 0 0 12px rgba(235, 179, 92, 0.32);
+}
+
+.citadel-location .zone-sub {
+  color: #bfb5a2;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.citadel-location .diff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #3b1922, #1d0d13);
+  border: 1px solid #c98a55;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.28), 0 2px 6px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.citadel-currency {
+  display: flex;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 6px 8px;
+  background: rgba(8, 10, 15, 0.72);
+  border: 1px solid rgba(168, 134, 84, 0.36);
+  border-radius: 3px;
+  font: 700 12px/1.3 system-ui, sans-serif;
+}
+
+.citadel-location .class-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 9px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.citadel-location .cls-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 4px;
+  font-size: 11px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #272329, #151720);
+  border: 1px solid #6b5842;
+  border-radius: 4px;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+
+.citadel-location .cls-btn:hover {
+  transform: translateY(-1px);
+  border-color: #e6be7a;
+}
+
+.citadel-location .cls-btn.active {
+  border-color: #f3ca7e;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(235, 174, 86, 0.28), transparent 72%),
+    linear-gradient(180deg, #3b2d23, #1b1922);
+  box-shadow: 0 0 12px rgba(235, 178, 88, 0.32), inset 0 0 0 1px rgba(255, 226, 168, 0.35);
+}
+
+.citadel-location .class-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 3px;
+  border: 1px solid #856b48;
+  background: #12131a;
+}
+
+/* 2) Top-Center: Grand Expedition Command Altar (Camp) & Boss Altar (Dungeon) */
+.hud-center-top {
+  justify-self: center;
+  width: 100%;
+  max-width: 820px;
+  pointer-events: auto;
+}
+
+.gothic-expedition-altar {
+  position: relative;
+  padding: 9px 14px 11px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(235, 178, 92, 0.22), transparent 68%),
+    linear-gradient(180deg, rgba(28, 22, 28, 0.92), rgba(11, 13, 20, 0.95)),
+    url('/art/gothic-frame.png') center top / 100% 62px no-repeat;
+  border: 1.5px solid #c39a5d;
+  border-radius: 6px;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.86),
+    inset 0 0 0 2px #0d0f16,
+    inset 0 0 0 3px rgba(214, 170, 98, 0.40),
+    inset 0 1px 14px rgba(255, 205, 128, 0.14);
+}
+
+.expedition-altar-title {
+  text-align: center;
+  font-family: RiftPixel, serif;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: #e9cfa0;
+  margin-bottom: 7px;
+  text-shadow: 0 1px 3px #000;
+}
+
+.expedition-cards-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.exp-realm-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 4px;
+  background: linear-gradient(165deg, rgba(40, 33, 46, 0.95), rgba(17, 19, 28, 0.98));
+  border: 1px solid #7d6445;
+  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.2);
+  transition: transform 0.13s, border-color 0.13s, box-shadow 0.13s;
+}
+
+.exp-realm-card:hover {
+  transform: translateY(-2px);
+  border-color: #f4cd88;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), 0 0 12px rgba(236, 181, 94, 0.25);
+}
+
+.exp-realm-card.theme-rift {
+  border-color: #8b6cd9;
+  background: radial-gradient(circle at 50% 0%, rgba(147, 88, 255, 0.25), transparent 70%), linear-gradient(180deg, #241d38, #131521);
+}
+.exp-realm-card.theme-raid {
+  border-color: #df4d7a;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 46, 118, 0.28), transparent 70%), linear-gradient(180deg, #381525, #17111b);
+}
+.exp-realm-card.theme-sanctum {
+  border-color: #3cc97c;
+  background: radial-gradient(circle at 50% 0%, rgba(46, 255, 136, 0.22), transparent 70%), linear-gradient(180deg, #163226, #111a1a);
+}
+.exp-realm-card.theme-archive {
+  border-color: #5ca9e6;
+  background: radial-gradient(circle at 50% 0%, rgba(92, 179, 255, 0.24), transparent 70%), linear-gradient(180deg, #192a3d, #121824);
+}
+.exp-realm-card.is-locked {
+  opacity: 0.65;
+  filter: saturate(0.45);
+}
+
+.exp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-family: RiftPixel, serif;
+  font-size: 12.5px;
+  color: #fff1d0;
+}
+
+.exp-card-sub {
+  font-size: 10.5px;
+  color: #c5bca8;
+  line-height: 1.25;
+}
+
+.exp-card-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.exp-step-btn {
+  padding: 4px 6px !important;
+  font-size: 10px !important;
+  min-width: 24px;
+}
+
+.exp-launch-btn {
+  flex: 1;
+  padding: 5px 6px;
+  font-family: RiftPixel, serif;
+  font-size: 11.5px;
+  color: #fff5dc;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.28));
+  border: 1px solid rgba(246, 214, 152, 0.55);
+  border-radius: 3px;
+  cursor: pointer;
+  text-shadow: 0 1px 2px #000;
+}
+
+.exp-launch-btn:hover {
+  background: linear-gradient(180deg, rgba(246, 202, 120, 0.34), rgba(80, 48, 22, 0.5));
+  border-color: #ffe2a4;
+}
+
+/* Dungeon Progress & Boss Altar */
+.rift-progress-box {
+  width: min(560px, 100%);
+  margin: 0 auto 6px;
+  padding: 9px 14px;
+  border: 1px solid #b58e54;
+}
+
+.encounter-bars {
+  width: min(620px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 7px;
+}
+
+.boss-bar-box {
+  padding: 9px 15px 11px;
+  border: 1px solid #c48d59;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.8), inset 0 0 0 2px #160e12;
+}
+
+/* 3) Top-Right: Standalone Gilded Sanctuary Guild Medallions */
+.citadel-actions {
+  pointer-events: auto;
+  justify-self: end;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 7px;
+  padding: 10px 12px;
+  background:
+    linear-gradient(180deg, rgba(24, 20, 26, 0.92), rgba(11, 13, 20, 0.96)),
+    url('/art/gothic-frame.png') center top / 100% 72px no-repeat;
+  border: 1.5px solid #c39a5d;
+  border-radius: 6px;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.86),
+    inset 0 0 0 2px #0d0f16,
+    inset 0 0 0 3px rgba(214, 170, 98, 0.40),
+    inset 0 1px 14px rgba(255, 205, 128, 0.12);
+}
+
+.citadel-actions .hud-btn {
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1px solid #7d6342;
+  background: linear-gradient(180deg, #322a2b, #191a23);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 178, 0.22);
+}
+
+.citadel-actions .hud-btn:hover {
+  border-color: #f3ca7e;
+  background: linear-gradient(180deg, #4b3829, #241f28);
+  box-shadow: 0 0 12px rgba(235, 178, 88, 0.3);
+}
+
+/* ---------- Bottom Grand Nephalem Gothic Altar Console ---------- */
+.gothic-altar-console {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1240px, 97vw);
+  display: grid;
+  grid-template-columns: 146px minmax(0, 1fr) 132px;
+  align-items: end;
+  gap: 12px;
+  padding: 18px 24px 12px;
+  pointer-events: none;
+  z-index: 22;
+}
+
+/* Sculpted Angel & Demon Wing Gothic Relief Backdrop */
+.gothic-altar-wing-bg {
+  position: absolute;
+  inset: -16px -22px -6px -22px;
+  background: url('/art/hud-altar-wing.png') center bottom / 100% 100% no-repeat;
+  filter: drop-shadow(0 -6px 22px rgba(0, 0, 0, 0.92)) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.95));
+  opacity: 0.95;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Left Blood Orb & Right Essence Orb */
+.gothic-orb-unit {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.gothic-orb-bezel {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  padding: 6px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    #4a3321,
+    #dfba78 18%,
+    #362822 35%,
+    #c89b54 52%,
+    #2f2320 70%,
+    #e5c180 86%,
+    #4a3321
+  );
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.92),
+    0 0 0 2px #141013,
+    inset 0 0 8px rgba(0, 0, 0, 0.9);
+  box-sizing: border-box;
+}
+
+.gothic-orb-cavity {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #23151d 0%, #09070c 78%);
+  overflow: hidden;
+  box-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.95), inset 0 0 0 2px rgba(20, 14, 18, 0.9);
+}
+
+.gothic-orb-liquid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  transition: height 0.14s ease-out;
+}
+
+.gothic-orb-liquid::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -10%;
+  width: 120%;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 230, 215, 0.42);
+  filter: blur(1px);
+  animation: orbWave 2.6s ease-in-out infinite alternate;
+}
+
+.gothic-blood-fill {
+  background: linear-gradient(180deg, #ef3353 0%, #a80f2b 52%, #420411 100%);
+  box-shadow: 0 -4px 16px rgba(255, 48, 84, 0.75);
+}
+
+.gothic-essence-fill {
+  background: linear-gradient(180deg, #ff7b29 0%, #b83d08 60%, #2a0d04 100%);
+  box-shadow: 0 -4px 16px rgba(255, 130, 46, 0.75);
+}
+
+@keyframes orbWave {
+  0% { transform: translateX(-4%) scaleY(0.85); }
+  100% { transform: translateX(4%) scaleY(1.2); }
+}
+
+.gothic-orb-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 32% 22%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.05) 34%, transparent 56%),
+    radial-gradient(circle at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.68) 100%);
+  pointer-events: none;
+}
+
+.gothic-orb-readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+  padding: 0 4px;
+}
+
+.gothic-orb-val {
+  font-family: RiftPixel, serif;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff8ea;
+  text-shadow: 0 2px 4px #000, 0 0 8px rgba(0, 0, 0, 0.95);
+  line-height: 1.1;
+}
+
+.gothic-orb-max {
+  font-size: 10px;
+  color: #e2d4c0;
+  text-shadow: 0 1px 3px #000;
+}
+
+.gothic-orb-tag {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f6d59b;
+  text-shadow: 0 1px 3px #000;
+}
+
+.gothic-potion-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ffe4e6;
+  background: linear-gradient(180deg, #5c1628, #2b0913);
+  border: 1px solid #d98a5f;
+  border-radius: 14px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 220, 210, 0.35);
+  cursor: pointer;
+}
+
+.gothic-potion-dock:hover {
+  border-color: #ffd79a;
+  background: linear-gradient(180deg, #7c1d36, #3d0c1b);
+}
+
+/* ---------- Center Altar Deck (XP + Hextech Drawer + Painted Skills + Reliquary) ---------- */
+.gothic-altar-deck {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  padding: 10px 16px 11px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(218, 165, 92, 0.16), transparent 68%),
+    linear-gradient(180deg, rgba(28, 24, 29, 0.96) 0%, rgba(14, 15, 22, 0.98) 100%);
+  border: 1px solid #b68e54;
+  border-radius: 6px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.88),
+    inset 0 0 0 2px #0f1118,
+    inset 0 0 0 3px rgba(196, 154, 90, 0.34);
+}
+
+.gothic-xp-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+
+.gothic-xp-bar-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.gothic-xp-bar-wrap .xp-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ebd7b2;
+  margin-bottom: 3px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.gothic-xp-bar-wrap .xp-track {
+  height: 7px;
+  background: #0c0d13;
+  border: 1px solid #755c3c;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.gothic-xp-bar-wrap .xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a16207, #f59e0b 55%, #fde68a);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+}
+
+/* Collapsible Active Hextech Relics Drawer */
+.citadel-runes {
+  position: relative;
+}
+
+.citadel-runes summary {
+  list-style: none;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f5d89e;
+  background: linear-gradient(180deg, #33292a, #191a24);
+  border: 1px solid #8c6e46;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.citadel-runes summary::-webkit-details-marker {
+  display: none;
+}
+
+.citadel-runes[open] .rune-strip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(560px, 75vw);
+  padding: 10px 12px;
+  background: linear-gradient(165deg, rgba(32, 28, 34, 0.98), rgba(14, 16, 24, 0.98));
+  border: 1px solid #b68e54;
+  border-radius: 5px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  z-index: 30;
+}
+
+.citadel-runes:not([open]) .rune-strip {
+  display: none;
+}
+
+/* Lower Combat & Reliquary Split Row */
+.gothic-combat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.gothic-skills-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gothic-spells-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Painted 4x3 Skill Medallions */
+.gothic-spells-bar .skill-slot {
+  position: relative;
+  width: 76px;
+  height: 86px;
+  padding: 0;
+  border-radius: 5px;
+  border: 2px solid #9e7b47;
+  background: #12131c;
+  box-shadow:
+    0 5px 14px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(255, 224, 166, 0.25);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+
+.gothic-spells-bar .skill-slot:hover {
+  transform: translateY(-2px);
+  border-color: #f9d58b;
+}
+
+/* Auto-Cast Enabled Glowing Golden Halo */
+.gothic-spells-bar .skill-slot.autocast-on {
+  border-color: #ffcf5c;
+  box-shadow:
+    0 0 14px rgba(255, 196, 61, 0.65),
+    inset 0 0 12px rgba(255, 190, 64, 0.42);
+}
+
+.skill-art-bg {
+  position: absolute;
+  inset: 0 0 19px 0;
+  background-image: url('/art/skills-atlas.jpg');
+  background-size: 400% 300%;
+  background-position: var(--sx, 0%) var(--sy, 0%);
+  background-repeat: no-repeat;
+  z-index: 1;
+}
+
+.gothic-spells-bar .skill-key {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  z-index: 5;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #f7e6c4;
+  background: rgba(12, 11, 16, 0.88);
+  border: 1px solid #8a6c42;
+  border-radius: 2px;
+}
+
+/* Per-Skill Auto-Cast Toggle Badge */
+.skill-auto-toggle {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  z-index: 6;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #9ca3af;
+  background: rgba(12, 14, 20, 0.88);
+  border: 1px solid #4b5563;
+  border-radius: 2px;
+  cursor: pointer;
+  line-height: 1.25;
+  transition: all 0.12s;
+}
+
+.skill-auto-toggle:hover {
+  color: #fff3c4;
+  border-color: #eab308;
+}
+
+.skill-auto-toggle.active {
+  color: #1a1204;
+  background: linear-gradient(180deg, #fde047, #eab308);
+  border-color: #fef08a;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.85);
+}
+
+.gothic-spells-bar .skill-name-short {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  text-align: center;
+  padding: 2px 2px 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: linear-gradient(180deg, rgba(14, 13, 19, 0.92), rgba(9, 10, 15, 0.98));
+  border-top: 1px solid rgba(182, 142, 84, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gothic-spells-bar .skill-charge {
+  position: absolute;
+  left: 4px;
+  bottom: 21px;
+  z-index: 5;
+  font-size: 10px;
+  color: #fde047;
+  text-shadow: 0 1px 3px #000;
+}
+
+.gothic-spells-bar .skill-cd-mask {
+  z-index: 4;
+}
+
+.gothic-spells-bar .skill-cd-num {
+  z-index: 5;
+}
+
+/* Master All-Auto Medallion Button */
+.master-auto-btn {
+  width: 58px;
+  height: 86px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 5px;
+  border: 1px solid #856a44;
+  background: linear-gradient(180deg, #2b2429, #151720);
+  color: #d6c7ad;
+  font-family: RiftPixel, serif;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.master-auto-btn:hover {
+  border-color: #f4cc80;
+  color: #fff3d1;
+}
+
+.master-auto-btn.active {
+  border-color: #facc15;
+  color: #fef08a;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(250, 204, 21, 0.28), transparent 72%),
+    linear-gradient(180deg, #423115, #1d1812);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+}
+
+.gothic-deck-divider {
+  width: 2px;
+  align-self: stretch;
+  background: linear-gradient(180deg, transparent, #a8844f 25%, #a8844f 75%, transparent);
+  opacity: 0.75;
+}
+
+/* Integrated 7-Slot Reliquary Loadout */
+.gothic-reliquary-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.gothic-reliquary-wrap .d4-equip-bar {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(38px, 1fr));
+  gap: 5px;
+}
+
+.gothic-reliquary-wrap .d4-eq-bar-label {
+  display: none;
+}
+
+.gothic-reliquary-wrap .d4-quick-eq-slot {
+  position: relative;
+  height: 50px;
+  min-width: 0;
+  padding: 2px 2px 1px;
+  border-radius: 4px;
+  background-color: #12151f;
+  border: 1px solid #6b5840;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+}
+
+.gothic-reliquary-wrap .d4-quick-eq-slot.illustrated-item {
+  background-image: url('/art/relic-atlas.png');
+  background-size: 300% 300%;
+  background-position: var(--x, 0%) var(--y, 0%);
+  background-repeat: no-repeat;
+}
+
+/* Explicit high-specificity slot atlas mapping (overrides any base default!) */
+.illustrated-item[data-art="weapon"] { --x: 0%; --y: 0%; }
+.illustrated-item[data-art="weapon"][data-tone="sorcerer"] { --x: 100%; --y: 100%; }
+.illustrated-item[data-art="armor"] { --x: 50%; --y: 0%; }
+.illustrated-item[data-art="helm"] { --x: 100%; --y: 0%; }
+.illustrated-item[data-art="gloves"] { --x: 0%; --y: 50%; }
+.illustrated-item[data-art="boots"] { --x: 50%; --y: 50%; }
+.illustrated-item[data-art="amulet"] { --x: 100%; --y: 50%; }
+
+/* Paperdoll Equipped Slots using unified painted relic icons */
+.paperdoll-art-thumb {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid #7d6443;
+  background-color: #0d1018;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.85);
+}
+
+/* Live High-Detail Google Flow Hero Portrait Video Showcase inside Inventory */
+.hero-3d-showcase {
+  position: relative;
+  border-radius: 6px;
+  border: 1.5px solid #c39a5d;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(196, 138, 68, 0.22) 0%, rgba(22, 18, 28, 0.92) 55%, rgba(8, 9, 14, 0.98) 100%);
+  box-shadow:
+    inset 0 0 0 2px #0d0f16,
+    inset 0 0 22px rgba(0, 0, 0, 0.85),
+    0 8px 22px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.hero-video-showcase {
+  aspect-ratio: 4 / 3;
+  min-height: 210px;
+  max-height: 260px;
+  width: 100%;
+}
+
+.hero-portrait-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 16%;
+  filter: contrast(1.06) saturate(1.08);
+}
+
+.hero-3d-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 10px 7px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  background: linear-gradient(180deg, transparent 0%, rgba(8, 9, 14, 0.78) 52%, rgba(8, 9, 14, 0.96) 100%);
+  color: #fae5b8;
+  font-size: 13px;
+  text-shadow: 0 2px 4px #000;
+  pointer-events: none;
+}
+
+.hero-3d-caption small {
+  color: #cbb58e;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+/* Guaranteed Non-Clipping Modal Flex Frame */
+.modal-card {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: 90vh !important;
+  overflow: hidden !important;
+}
+
+.modal-header {
+  flex-shrink: 0 !important;
+}
+
+.modal-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+
+/* 3-Branch Talent Tree Grid */
+.talent-branches-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.talent-branch-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(28, 25, 32, 0.94), rgba(14, 16, 24, 0.96));
+  border: 1px solid var(--branch-col, #856b44);
+  box-shadow: inset 0 0 0 1px rgba(255, 228, 178, 0.14), 0 8px 22px rgba(0, 0, 0, 0.65);
+}
+
+.talent-branch-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(182, 142, 84, 0.35);
+}
+
+@media (max-width: 1020px) {
+  .talent-branches-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gothic-reliquary-wrap .qe-icon {
+  font-size: 17px;
+  margin-bottom: auto;
+  margin-top: 4px;
+}
+
+.gothic-reliquary-wrap .qe-slot-name {
+  width: 100%;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #efe2c8;
+  background: rgba(10, 11, 16, 0.84);
+  padding: 1px 0;
+  text-shadow: 0 1px 2px #000;
+}
+
+.gothic-reliquary-wrap #btn-bottom-equip-open {
+  grid-column: 1 / 5;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border-radius: 3px;
+}
+
+.gothic-reliquary-wrap #btn-bottom-talent-open {
+  grid-column: 5 / 8;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border-radius: 3px;
+}
+
+/* Keybind Hint Strip positioned cleanly ABOVE the bottom Gothic Altar Console */
+.citadel-keybar {
+  position: absolute;
+  bottom: 178px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 16px;
+  background: linear-gradient(180deg, rgba(22, 19, 26, 0.90), rgba(11, 12, 18, 0.92));
+  border: 1px solid rgba(192, 152, 92, 0.52);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 232, 188, 0.16);
+  color: #dfd0b5;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 24;
+}
+
+/* World Floating NPC / Portal Plaques */
+.world-station-label {
+  padding: 5px 11px;
+  background: linear-gradient(135deg, rgba(35, 29, 31, 0.94), rgba(16, 18, 26, 0.95));
+  border: 1px solid #b89158;
+  border-radius: 4px;
+  color: #fae6be;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 228, 178, 0.25);
+}
+
+.world-station-label[data-camp-area="combat"] { border-color: #ef6b73; }
+.world-station-label[data-camp-area="pets"] { border-color: #6ee7b7; }
+.world-station-label[data-camp-area="travel"] { border-color: #c084fc; }
+
+#ui-root:has(.citadel-top[data-mode="camp"]) .toast-stack {
+  left: auto;
+  right: 20px;
+  top: 132px;
+  transform: none;
+  max-width: min(330px, 28vw);
+  align-items: stretch;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1180px) {
+  .citadel-top {
+    grid-template-columns: minmax(230px, 290px) minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .expedition-cards-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gothic-altar-console {
+    grid-template-columns: 114px minmax(0, 1fr) 114px;
+    padding: 12px 12px 8px;
+  }
+  .gothic-orb-bezel {
+    width: 98px;
+    height: 98px;
+  }
+  .gothic-spells-bar .skill-slot {
+    width: 66px;
+    height: 78px;
+  }
+}
+
+@media (max-width: 860px) {
+  .citadel-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hud-center-top {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .gothic-combat-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .gothic-deck-divider,
+  .citadel-keybar {
+    display: none;
+  }
+}

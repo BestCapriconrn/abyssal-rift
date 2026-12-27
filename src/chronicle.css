@@ -1,0 +1,55 @@
+.d4-inv-3col.armory-layout {
+  grid-template-columns:minmax(220px,.66fr) minmax(350px,1.52fr);
+  grid-template-areas:"character bag" "character examine";
+  align-items:start;
+}
+.armory-layout>.paperdoll-box {grid-area:character;align-self:stretch;order:0;}
+.armory-layout>.armory-bag {grid-area:bag;padding:4px 4px 10px;}
+.armory-layout>.armory-inspect {grid-area:examine;padding:4px 4px 0;}
+.armory-layout>.armory-bag .bag-grid {
+  grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;max-height:240px!important;
+}
+.armory-layout .dual-compare-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+.armory-layout .loadout-portrait {display:grid;grid-template-columns:90px 1fr;padding:7px 4px;gap:8px;}
+.armory-layout .stat-line {padding-block:3px;}
+.talent-tabs {display:flex;gap:8px;position:sticky;top:0;z-index:1;padding:8px 0;background:#151722;}
+.talent-tabs .hud-btn {flex:1;padding:10px;border-top:2px solid #7d6652;}
+.talent-tabs .hud-btn[aria-pressed="true"] {border-color:#d7a875;color:#fff0c8;}
+.specialization {display:flex;align-items:center;gap:16px;justify-content:space-between;padding:12px 16px;
+  margin:4px 0 12px;background:linear-gradient(120deg,#40312f,#19222d);border-left:3px solid #dbac79;}
+.specialization h3 {margin:0;color:#f2d3a1;}
+.specialization p {margin:6px 0 0;max-width:66ch;}
+.specialization button {flex-shrink:0;}
+.skill-slot {height:62px;min-width:66px;display:grid;grid-template-rows:1fr auto;place-items:center;padding:0 4px 5px;gap:1px;}
+.skill-slot .skill-key {position:absolute;left:2px;top:3px;z-index:3;background:#16121ceb;padding:1px 4px;color:#ecdcba;font-size:9px;}
+.skill-emblem {
+  width:38px;height:33px;display:block;background:url('/art/relic-atlas.png') 0% 0% / 300% 300%;
+  filter:drop-shadow(0 2px 2px #020204);border-bottom:1px solid #a27b52;
+}
+[data-skill="core"] .skill-emblem {background-position:100% 100%;}
+[data-skill="dash"] .skill-emblem {background-position:50% 50%;}
+[data-skill="ultimate"] .skill-emblem {background-position:50% 100%;}
+.skill-charge {position:absolute;right:1px;top:2px;color:#f9bd76;font-size:9px;z-index:4;}
+.skill-slot .skill-name-short {font-size:10px;line-height:1.14;}
+.laser-button {align-self:stretch;width:76px;white-space:normal;}
+.draft-instructions {margin:0 0 12px;font-size:13px;text-align:center;color:#e3c391;}
+.rune-choices-grid.draft-layout {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;}
+.draft-layout .rune-card {
+  display:flex;flex-direction:column;min-height:228px;text-align:left;padding:14px 14px 10px;
+  background:linear-gradient(150deg,#33282b,#1c1b25 54%,#141823);
+}
+.draft-emblem {
+  display:grid;place-items:center;width:61px;height:61px;margin:2px auto 16px;font-size:28px;
+  background:radial-gradient(#593e39,#232136 67%);border:1px solid #a98864;border-radius:50%;
+  box-shadow:0 0 14px #eac78b31,inset 0 0 0 3px #1b1c26;
+}
+.draft-layout .archive-reroll {align-self:flex-end;margin-top:auto;}
+.archive-card.tier-rare .draft-emblem {border-color:#e5e3dc;}
+.archive-card.tier-epic .draft-emblem {border-color:#ffce73;}
+.archive-card.tier-ancient .draft-emblem {border-color:#d1a2ea;box-shadow:0 0 16px #9a78df60;}
+@media(max-width:810px){
+  .d4-inv-3col.armory-layout {grid-template-columns:minmax(0,1fr);grid-template-areas:"bag" "examine" "character";}
+  .specialization {flex-wrap:wrap;}
+  .rune-choices-grid.draft-layout {gap:6px;}
+  .draft-layout .rune-card {padding:8px;min-height:170px;}
+}

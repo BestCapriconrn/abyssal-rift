@@ -1,0 +1,68 @@
+:root {
+  --rune-paper:#f6e2b9;
+  --rune-quiet:#bfb3a0;
+  --rune-ink:#101218;
+  --rune-metal:#a0875f;
+  --rune-seam:#49392e;
+}
+body {background:#080b11;color:var(--rune-paper);}
+.hud-top {padding:12px 16px;}
+.hud-panel,.modal-card,.d4-upper-deck,.d4-equip-bar,.world-station-label,.toast-item {
+  border-color:#796348;
+  border-radius:2px;
+  background:linear-gradient(130deg,#2c2623f5 0%,#15161cf5 48%,#0b1018f7 100%);
+  box-shadow:inset 0 1px #e8bc8233,inset 0 0 0 2px #111319,0 7px 19px #06070988;
+}
+.hud-btn,.filter-pill,.close-btn,.cls-btn,.seg-btn {
+  border-radius:2px;
+  color:#ead7b2;
+  background:linear-gradient(180deg,#363031,#1d1b22 53%,#171923);
+  border-color:#65533e;
+  text-shadow:0 1px #08080c;
+}
+.hud-btn:hover,.filter-pill:hover,.close-btn:hover,.cls-btn:hover,.seg-btn:hover {
+  border-color:#dfba85;
+  color:#fff1d2;
+  background:linear-gradient(160deg,#4e382a,#252027);
+}
+.hud-btn:disabled,.filter-pill:disabled {opacity:.5;cursor:default;}
+.cls-btn.active,.filter-pill.active,.seg-btn.active {border-color:#c09b67;box-shadow:inset 0 -2px #b28755;}
+.zone-title,.boss-name,.modal-title,.st-title {letter-spacing:.02em;}
+.zone-title {font-size:19px;}
+.modal-header {border-color:#8e7151;box-shadow:inset 0 -1px #ecc38f33;}
+.modal-card {border-color:#a8885f;}
+.modal-body {background:radial-gradient(ellipse at 50% 0,#30232a 0%,#191b24 45%,#11141d 89%);}
+.modal-backdrop {background:#05070bc9;}
+.paperdoll-box,.stackable-shelf,.compare-card,.talent-tier-block,.equip-slot-cell,.rune-card,.diff-card,
+.settings-section,.settings-sec,.item-tooltip {
+  background:linear-gradient(145deg,#2d2828,#191c26 68%,#161822);
+  border:1px solid #695540;
+  border-radius:2px;
+}
+.paperdoll-box {padding:12px;}
+.loadout-portrait {background:radial-gradient(ellipse at 22% 67%,#80514855,transparent 70%),linear-gradient(110deg,#2f292d,#1a1c23);}
+.item-cell {border-radius:2px;transition:box-shadow .13s,border-color .13s;}
+.item-cell:not(.empty):hover {box-shadow:inset 0 0 0 1px #f1ce93,0 0 10px #cf955860;}
+.item-cell.empty {background:repeating-linear-gradient(135deg,#191a22 0 7px,#1d2027 7px 14px);}
+.bag-options {border-color:#62513f;}
+.talent-tier-block {border-left:3px solid #976d4d;}
+.talent-node-card {background:linear-gradient(130deg,#302d30,#202126);border-color:#6c5747;}
+.talent-tier-locked {border-left-color:#5f5357;}
+.talent-node-card.invested,.talent-node-card.maxed {background:linear-gradient(135deg,#4a3527,#283237);border-color:#b6915e;}
+.encounter-bars {filter:drop-shadow(0 4px 8px #07080aca);}
+.boss-bar-box {background:linear-gradient(90deg,#3d2225,#15121b);border-color:#937151;}
+.boss-bar-box .bar-track {height:11px;background:#120c14;}
+.skill-slot {border-color:#80694e;background:radial-gradient(ellipse at top,#453026,#1d1e27 70%);}
+.skill-slot:hover {border-color:#ebbc82;}
+.d4-globe-bezel {background:conic-gradient(#3e2727,#b98053,#3c3031,#886a4f,#3e2727);}
+.d4-equip-bar {border-top-color:#a3835c;}
+.loot-label {box-shadow:0 3px 8px #06090c;background:#121522;}
+.dmg-float {text-shadow:0 1px 2px #101019,0 0 4px #07070c;}
+.dmg-crit {color:#f9cf77;text-shadow:0 1px 2px #1a0507,0 0 7px #984816;}
+.illustrated-item[data-art="weapon"][data-tone="sorcerer"] {--x:100%;--y:100%;}
+.modal-body p,.st-sub,.zone-subtitle,.tt-sub {color:var(--rune-quiet);}
+@media (max-width:900px) {
+  .hud-top {padding:5px;}
+  .modal-header {padding:12px 18px;}
+  .modal-body {padding:9px;}
+}

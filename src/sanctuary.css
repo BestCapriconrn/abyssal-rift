@@ -1,0 +1,92 @@
+:root {
+  --parchment: #f5dfaf;
+  --antique-gold: #a9864e;
+  --panel-ink: #101417;
+  --panel-edge: #655138;
+}
+
+.hud-panel,.modal-card,.d4-upper-deck,.d4-equip-bar {
+  color:#e1dac9;
+  background: linear-gradient(135deg,#292821,#141a1b 60%,#101315);
+  border:1px solid var(--panel-edge);
+  box-shadow:inset 0 0 0 2px #151818, inset 0 0 0 3px #62503961,0 6px 22px #07090abf;
+}
+.hud-left-info {padding:10px 14px;}
+.zone-title {font-size:18px;line-height:1.3;color:var(--parchment);}
+.zone-subtitle {color:#aeb9b5;}
+.class-switcher {gap:4px;padding:4px;background:#171719d9;border:1px solid #554739;}
+.cls-btn {--class-tint:#bc825c;padding:8px 14px;border:1px solid #665745;color:#e6daca;}
+.cls-btn[data-role="sorcerer"] {--class-tint:#78a3d9;}
+.cls-btn[data-role="rogue"] {--class-tint:#72a989;}
+.cls-btn.active {border-color:var(--class-tint);background:linear-gradient(145deg,color-mix(in srgb,var(--class-tint),#191b1e 78%),#172020);box-shadow:inset 0 -2px var(--class-tint);}
+.world-station-label {border-color:#836c49;background:linear-gradient(135deg,#292720f2,#171b1bec);box-shadow:0 3px 8px #0d1010bd;}
+.world-station-label .st-title {color:var(--parchment);}
+.modal-card {position:relative;border-color:#a18355;border-radius:5px;}
+.modal-header {background:linear-gradient(105deg,#322a24,#1a2425 72%,#242820);border-bottom:1px solid #78613d;padding:17px 22px;}
+.modal-title {font-size:18px;color:var(--parchment);line-height:1.5;}
+.modal-body {background:radial-gradient(ellipse at 50% 0,#30322b45,transparent 70%);padding:18px;}
+.paperdoll-box,.compare-card,.stackable-shelf {background:linear-gradient(137deg,#242720,#121a1b);border-color:#5b533f;}
+.item-cell,.equip-slot-cell {box-shadow:inset 0 0 0 2px #0e1416, inset 0 0 14px #0c1014;border-color:#5b533f;}
+.item-cell.empty {background:repeating-linear-gradient(135deg,#1a2020 0 5px,#1b2121 5px 10px);opacity:.66;}
+.talent-tier-block {background:linear-gradient(110deg,#282620,#161d1e);border-color:#594d38;border-left:3px solid #9e8050;}
+.talent-tier-locked {border-left-color:#46544e;}
+.talent-node-card,.rune-card,.diff-card {background:linear-gradient(140deg,#34312a,#1b2223);border-color:#6f5a3f;}
+.talent-node-card.invested,.talent-node-card.maxed {border-color:#c3995b;background:linear-gradient(140deg,#48402e,#242e2a);}
+.rune-card {box-shadow:inset 0 0 0 3px #1a1e20, inset 0 0 28px #080c10;}
+.rune-card.tier-ancient {border-color:#d3a960;}
+.rune-card.tier-epic {border-color:#a882c9;}
+.bar-fill-boss {box-shadow:inset 0 1px #ffe1b5aa;}
+.boss-name::after {font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:8px;}
+.d4-globe-val,.d4-globe-max,.dmg-float {font-variant-numeric:tabular-nums;}
+.dmg-crit {text-shadow:0 2px 2px #481e0d,1px 0 #1b100b,-1px 0 #1b100b,0 -1px #1b100b;color:#ffdd89;}
+@media (max-width:1050px) {
+  .boss-name {flex-wrap:wrap;gap:2px;}
+  .boss-name::after {margin-left:0;}
+  .modal-title {font-size:15px;}
+}
+
+.cls-btn {display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:3px 11px 3px 5px;}
+.class-icon {width:34px;height:34px;object-fit:contain;border:1px solid #5d4f3f;background:#201e1b;}
+.cls-btn.active .class-icon {border-color:var(--class-tint);}
+.loadout-portrait {display:flex;align-items:center;gap:12px;min-height:90px;padding:0 12px 6px;
+ background:radial-gradient(ellipse at 16% 70%,#a5724b42,transparent 72%),linear-gradient(110deg,#242823,#181f21);}
+.loadout-portrait img {width:94px;height:88px;object-fit:contain;border-bottom:1px solid #9d7946;}
+.loadout-portrait strong {display:block;font:16px RiftPixel,serif;color:#f0dbae;}
+.loadout-portrait small {display:block;margin-top:7px;color:#c1b49b;}
+.pet-entry {min-height:103px;display:flow-root;}
+.pet-portrait {width:98px;height:78px;object-fit:contain;float:left;margin-right:12px;
+ background:radial-gradient(ellipse,#49787f37,transparent 70%);border-bottom:1px solid #897456;}
+
+.modal-header {
+  background:linear-gradient(90deg,#0b0f15a6,#0b0f1550,#0b0f15a6),url('/art/gothic-frame.png') center / 100% 100%;
+  padding:22px 46px;min-height:48px;
+}
+.modal-title {color:#f6e1bc;text-shadow:0 2px 3px #000;}
+.modal-body {background:radial-gradient(ellipse at 52% -30%,#4b3532 0%,#161c24 46%,#11151d 90%);}
+.item-cell.illustrated-item,.wing-slot {
+  --x:0%;--y:0%;
+  background-color:#0a0e15;
+  background-image:url('/art/relic-atlas.png');
+  background-size:300% 300%;
+  background-position:var(--x) var(--y);
+  background-repeat:no-repeat;
+}
+.illustrated-item[data-art="armor"] {--x:50%;}
+.illustrated-item[data-art="helm"] {--x:100%;}
+.illustrated-item[data-art="gloves"] {--y:50%;}
+.illustrated-item[data-art="boots"] {--x:50%;--y:50%;}
+.illustrated-item[data-art="amulet"] {--x:100%;--y:50%;}
+.illustrated-item .cell-icon,.illustrated-item .item-icon {visibility:hidden;}
+.workshop-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px;}
+.workshop-grid h3 {color:#f2d2a1;margin:0;}
+.workshop-grid p {color:#c9c0b2;line-height:1.6;}
+.workshop-grid button,.workshop-grid select {margin:4px;}
+.workshop-grid select {max-width:100%;background:#121721;color:#edd4b1;padding:6px;border:1px solid #72605b;}
+.wing-slot {display:flex;width:91px;height:91px;--y:100%;border:1px solid #a38ed5;margin-bottom:8px;align-items:end;justify-content:center;color:#e8d7ff;}
+.archive-card.tier-rare {border-color:#d2d0cd;}
+.archive-card.tier-epic {border-color:#dabb63;}
+.archive-card.tier-ancient {border:2px solid transparent;background:linear-gradient(#20222c,#161824) padding-box,linear-gradient(125deg,#f1b783,#89bdde,#d5a0e2) border-box;}
+.archive-reroll {margin-top:9px;}
+
+.wing-quick {background:#181928 url('/art/relic-atlas.png') 0% 100% / 300% 300%;color:#e4d7f6;text-shadow:0 1px 2px #000;}
+.illustrated-item .cell-icon,.illustrated-item .item-icon,.illustrated-item .cell-main-icon {visibility:hidden;}
