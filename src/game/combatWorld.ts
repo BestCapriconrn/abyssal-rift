@@ -1469,7 +1469,7 @@ export class CombatWorld {
     else this.addStation({
       id: 'altar',
       title: '💠 古神海克斯祭坛',
-      subtitle: '点击或按 [E] 铭刻可永久带出塔外的海克斯增益',
+      subtitle: '靠近自动触发（免按 [E]），永久带出塔外',
       pos: new THREE.Vector3(ax, 0, az),
       radius: 2.1,
       mesh: altarMesh,
@@ -4881,6 +4881,14 @@ export class CombatWorld {
     this.updateProjectiles(dt);
     this.updateHazards(dt);
     this.updateDrops(dt);
+
+    // Auto-trigger nearby Hextech Altar without needing to press [E]!
+    if (this.mode !== 'camp' && !this.paused && !this.uiPaused) {
+      const altar = this.stations.find((s) => s.id === 'altar' && !s.used);
+      if (altar && altar.pos.distanceTo(this.heroPos) <= 2.75) {
+        this.activateStation('altar');
+      }
+    }
     this.vfx.update(dt);
     this.renderer.updateCamera(this.heroPos, dt);
   }
