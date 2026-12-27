@@ -172,6 +172,11 @@ const LOL_CARDS: LolCardTuple[] = [
   ['shadow_volley', '幽影连射 · Shadow Volley', 'ancient', '🏹', '技能异变', '所有投射物、火球、箭矢数量额外 +1！', 'multi_proj'],
   ['soul_detonate', '灵魂爆破 · Soul Detonate', 'epic', '💥', '技能异变', '击杀怪物引发高额范围灵魂尸爆清场！', 'corpse_explode'],
   ['prismatic_luck', '棱彩祝福 · Prismatic Luck', 'ancient', '🌈', '太古寻宝', '寻宝爆率与远古/太古装备掉落概率大幅提高！', 'primal_omen'],
+
+  // --- 召唤流派专属海克斯（扩充仆从数量、体型与光环强度 · 总计 90 张！） ---
+  ['astral_legion', '星灵军团 · Astral Legion', 'ancient', '👑', '技能异变', '召唤仆从上限 +2，所有召唤物伤害 +40%、攻击频率 +25%！'],
+  ['soul_bond', '灵魂链接 · Soul Bond', 'epic', '🔮', '不朽守护', '召唤仆从上限 +1，仆从命中额外回复主人生命并协同施加元素异常！'],
+  ['spirit_banner', '统御战旗 · Spirit Banner', 'rare', '🚩', '进攻法则', '召唤仆从体型变大、嘲讽仇恨范围 +40%、伤害 +30%！'],
 ];
 
 export const ARCHIVE_EFFECTS: Partial<Record<RuneId, RuneId>> = {};

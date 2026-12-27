@@ -910,36 +910,64 @@ export class CombatWorld {
     }
   }
 
-  private familiars: { expires: number; nextShot: number; mesh?: THREE.Group; pos: THREE.Vector3 }[] = [];
+  private familiars: {
+    expires: number;
+    nextShot: number;
+    mesh?: THREE.Group;
+    rig?: MonsterRig;
+    pos: THREE.Vector3;
+    yaw: number;
+  }[] = [];
 
-  private buildFamiliarMesh(): THREE.Group {
-    const grp = new THREE.Group();
-    const coreMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
-    const shellMat = new THREE.MeshBasicMaterial({
-      color: 0x818cf8,
+  private getMaxFamiliars(): number {
+    let cap = 3;
+    const prism = this.stats.activeSetCounts.prism_set ?? 0;
+    if (prism >= 6) cap += 4;
+    else if (prism >= 4) cap += 2;
+    else if (prism >= 2) cap += 1;
+    cap += (this.activeRunes.archive_lol_astral_legion ?? 0) * 2;
+    cap += this.activeRunes.archive_lol_soul_bond ?? 0;
+    return Math.min(12, cap);
+  }
+
+  private buildFamiliarMesh(): { grp: THREE.Group; rig: MonsterRig } {
+    const isPrismatic = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
+    const hasBanner = (this.activeRunes.archive_lol_spirit_banner ?? 0) > 0;
+    const accent = isPrismatic ? 0xe879f9 : 0x6366f1;
+    const rig = createMonsterRig('cultist', true, accent);
+    const baseScale = hasBanner ? 1.18 : 0.96;
+    rig.root.scale.setScalar(baseScale);
+
+    // Subtle luminous celestial tint on cloned skeleton materials
+    for (const mat of rig.mats) {
+      mat.emissive.setHex(accent);
+      mat.emissiveIntensity = isPrismatic ? 0.65 : 0.45;
+      mat.userData.baseEmissive = accent;
+      mat.userData.baseEmissiveInt = isPrismatic ? 0.65 : 0.45;
+    }
+
+    // Floating Astral Halo Crown above head
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: isPrismatic ? 0xf5d0fe : 0x38bdf8,
       transparent: true,
-      opacity: 0.62,
-      blending: THREE.AdditiveBlending,
-    });
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.88,
+      opacity: 0.9,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
     });
-    const core = new THREE.Mesh(SHARED_ORB_CORE_GEO, coreMat);
-    const shell = new THREE.Mesh(SHARED_ORB_SHELL_GEO, shellMat);
-    shell.scale.setScalar(1.35);
-    const ring1 = new THREE.Mesh(SHARED_ORB_RING_GEO, ringMat);
-    ring1.scale.setScalar(1.25);
-    ring1.rotation.x = Math.PI * 0.4;
-    ring1.name = 'fam-ring';
-    const tauntDisc = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(0x7c3aed, 0.48));
-    tauntDisc.position.y = -0.85;
-    tauntDisc.scale.setScalar(1.45);
-    grp.add(core, shell, ring1, tauntDisc);
-    return grp;
+    const halo = new THREE.Mesh(SHARED_ORB_RING_GEO, haloMat);
+    halo.position.set(0, 2.05, 0);
+    halo.rotation.x = Math.PI / 2;
+    halo.scale.setScalar(0.95);
+    halo.name = 'fam-halo';
+    rig.root.add(halo);
+
+    // Glowing Taunt / Quagmire Puddle Ring at feet
+    const tauntDisc = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(accent, 0.55));
+    tauntDisc.position.y = 0.06;
+    tauntDisc.scale.setScalar(hasBanner ? 1.95 : 1.45);
+    rig.root.add(tauntDisc);
+
+    return { grp: rig.root, rig };
   }
 
   private getTeamAuraMultipliers(): { dmgMult: number; rateMult: number; auraCount: number } {
@@ -955,6 +983,16 @@ export class CombatWorld {
     if ((r.archive_lol_courage_colossus ?? 0) > 0) { dmgMult += 0.2; auraCount++; }
     if ((r.archive_lol_mountain ?? 0) > 0) { auraCount++; }
     if ((r.archive_lol_golden_spatula ?? 0) > 0) { dmgMult += 0.3; rateMult += 0.15; auraCount++; }
+    if ((r.archive_lol_astral_legion ?? 0) > 0) {
+      const s = r.archive_lol_astral_legion ?? 0;
+      dmgMult += 0.4 * s;
+      rateMult += 0.25 * s;
+      auraCount++;
+    }
+    if ((r.archive_lol_spirit_banner ?? 0) > 0) {
+      dmgMult += 0.3 * (r.archive_lol_spirit_banner ?? 0);
+      auraCount++;
+    }
     return { dmgMult, rateMult, auraCount };
   }
 
@@ -2198,22 +2236,28 @@ export class CombatWorld {
       }
 
       if ((this.stats.talents.sorc_key_familiars ?? 0) > 0) {
-        if (this.familiars.length >= 3) {
+        const maxCap = this.getMaxFamiliars();
+        if (this.familiars.length >= maxCap) {
           const oldest = this.familiars.shift();
           if (oldest?.mesh) this.renderer.dynamicGroup.remove(oldest.mesh);
         }
-        const famMesh = this.buildFamiliarMesh();
-        const spawnPos = this.heroPos.clone().add(new THREE.Vector3(0, 1.0, 1.8));
-        famMesh.position.copy(spawnPos);
-        this.renderer.dynamicGroup.add(famMesh);
+        const { grp, rig } = this.buildFamiliarMesh();
+        const spreadAng = (this.familiars.length * 1.9) + Math.random() * 0.4;
+        const spawnPos = this.clampToArena(
+          this.heroPos.clone().add(new THREE.Vector3(Math.sin(spreadAng) * 2.1, 0, Math.cos(spreadAng) * 2.1))
+        );
+        grp.position.copy(spawnPos);
+        this.renderer.dynamicGroup.add(grp);
         this.familiars.push({
-          expires: this.animClock + 8.0,
-          nextShot: this.animClock + 0.12,
-          mesh: famMesh,
+          expires: this.animClock + 10.0,
+          nextShot: this.animClock + 0.18,
+          mesh: grp,
+          rig,
           pos: spawnPos.clone(),
+          yaw: this.heroYaw,
         });
-        this.vfx.spawnShockwave(this.heroPos, 2.2, 0x818cf8, 0.28, true);
-        this.vfx.spawnDamageText(this.heroPos, '🔮 召唤星灵!', 'notice');
+        this.vfx.spawnShockwave(spawnPos, 2.2, 0x818cf8, 0.28, true);
+        this.vfx.spawnDamageText(this.heroPos, `🔮 星灵仆从 (${this.familiars.length}/${maxCap})`, 'notice');
         this.sound.playArcane();
         return;
       }
@@ -4573,7 +4617,7 @@ export class CombatWorld {
       }
     }
 
-    // Update visible 3D summoned Star Spirits + Team Aura Hextech buffs!
+    // Update TRUE AUTONOMOUS 3D Star Spirit Minion Units (follow formation / chase enemies / cast / tank!)
     const teamAura = this.getTeamAuraMultipliers();
     const keepFamiliars: typeof this.familiars = [];
     for (const f of this.familiars) {
@@ -4586,47 +4630,97 @@ export class CombatWorld {
     this.familiars = keepFamiliars;
 
     const famCount = Math.max(1, this.familiars.length);
+    const hasSoulBond = (this.activeRunes.archive_lol_soul_bond ?? 0) > 0;
+    const isPrismatic = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
+
     for (const [index, familiar] of this.familiars.entries()) {
-      const angle = this.animClock * 1.35 + (index * Math.PI * 2) / famCount;
-      const orbitR = 2.05;
-      const targetPos = new THREE.Vector3(
-        this.heroPos.x + Math.sin(angle) * orbitR,
-        1.05 + Math.sin(this.animClock * 3.8 + index) * 0.18,
-        this.heroPos.z + Math.cos(angle) * orbitR
-      );
-      familiar.pos.copy(targetPos);
-      if (familiar.mesh) {
-        familiar.mesh.position.copy(targetPos);
-        familiar.mesh.rotation.y += dt * 3.2;
-        const ring = familiar.mesh.getObjectByName('fam-ring');
-        if (ring) {
-          ring.rotation.z += dt * 6.5;
-          ring.rotation.x = Math.PI * 0.4 + Math.sin(this.animClock * 3 + index) * 0.25;
+      // Find nearest enemy to engage independently!
+      let target: MonsterEntity | null = null;
+      let bestDist = 11.5;
+      for (const m of this.monsters) {
+        if (m.hp <= 0) continue;
+        const d = m.pos.distanceTo(familiar.pos);
+        if (d < bestDist) {
+          bestDist = d;
+          target = m;
         }
       }
 
-      if (familiar.nextShot > this.animClock) continue;
-      familiar.nextShot = this.animClock + Math.max(0.32, 0.78 / teamAura.rateMult);
-      const origin = familiar.pos.clone();
-      const target = this.monsters.find(
-        (monster) => monster.hp > 0 && monster.pos.distanceToSquared(origin) < 144
-      );
-      this.vfx.spawnBurst(origin, 0x97d8ff, 3, 1.0, 0.2);
+      let moving = false;
       if (target) {
+        const toTarget = new THREE.Vector3().subVectors(target.pos, familiar.pos).setY(0);
+        const dist = toTarget.length();
+        if (dist > 0.01) {
+          familiar.yaw = Math.atan2(toTarget.x, toTarget.z);
+        }
+        // Advance to mid-range (4.4 tiles) to engage & tank monsters
+        if (dist > 4.4) {
+          toTarget.normalize();
+          familiar.pos.addScaledVector(toTarget, 4.6 * dt);
+          this.clampToArena(familiar.pos);
+          moving = true;
+        }
+      } else {
+        // Hold organic spread formation around the hero when idle
+        const slotAngle = this.heroYaw + Math.PI + ((index - (famCount - 1) / 2) * 0.85);
+        const desired = this.clampToArena(
+          this.heroPos.clone().add(new THREE.Vector3(Math.sin(slotAngle) * 2.5, 0, Math.cos(slotAngle) * 2.5))
+        );
+        const diff = new THREE.Vector3().subVectors(desired, familiar.pos).setY(0);
+        const d = diff.length();
+        if (d > 0.25) {
+          diff.normalize();
+          familiar.pos.addScaledVector(diff, Math.min(d, 5.2 * dt));
+          familiar.yaw = Math.atan2(diff.x, diff.z);
+          moving = true;
+        }
+      }
+
+      // Keep minions cleanly separated from each other so they look like a real squad
+      for (const other of this.familiars) {
+        if (other === familiar) continue;
+        const dx = familiar.pos.x - other.pos.x;
+        const dz = familiar.pos.z - other.pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 1.15 && d > 0.001) {
+          familiar.pos.x += (dx / d) * 2.0 * dt;
+          familiar.pos.z += (dz / d) * 2.0 * dt;
+        }
+      }
+
+      if (familiar.mesh) {
+        familiar.mesh.position.set(familiar.pos.x, 0, familiar.pos.z);
+        const halo = familiar.mesh.getObjectByName('fam-halo');
+        if (halo) halo.rotation.z += dt * 2.8;
+      }
+      if (familiar.rig) {
+        familiar.rig.body.rotation.y = familiar.yaw;
+        animateArtwork(familiar.rig.body, dt, moving);
+      }
+
+      if (target && familiar.nextShot <= this.animClock) {
+        familiar.nextShot = this.animClock + Math.max(0.32, 0.82 / teamAura.rateMult);
+        if (familiar.rig) playArtworkAttack(familiar.rig.body);
+        const origin = familiar.pos.clone();
+        origin.y = 1.05;
         const starSetBonus =
           Object.values(this.hero.equipped).filter((item) => item?.ascension === 0).length >= 2 ? 1.55 : 1;
         this.spawnPlayerProjectile({
           origin,
-          dir: target.pos.clone().sub(origin).normalize(),
+          dir: target.pos.clone().sub(origin).setY(0).normalize(),
           homing: true,
-          speed: 16,
-          damage: this.stats.atk * 1.15 * this.stats.coreDmgMult * starSetBonus * teamAura.dmgMult,
+          speed: 15.5,
+          damage: this.stats.atk * 1.2 * this.stats.coreDmgMult * starSetBonus * teamAura.dmgMult,
           radius: 0.34,
           life: 1.35,
           pierce: 1,
-          colorHex: teamAura.auraCount > 0 ? 0xc084fc : 0x38bdf8,
+          colorHex: isPrismatic ? 0xe879f9 : teamAura.auraCount > 0 ? 0xa78bfa : 0x38bdf8,
           kind: 'orb',
         });
+        if (hasSoulBond) {
+          this.hp = Math.min(this.stats.maxHp, this.hp + Math.round(this.stats.maxHp * 0.012));
+          this.applyMonsterDebuff(target, 'burn', 1);
+        }
       }
     }
     this.updateMonsters(dt);
