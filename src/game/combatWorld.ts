@@ -910,9 +910,58 @@ export class CombatWorld {
     }
   }
 
-  private familiars: {expires:number; nextShot:number}[] = [];
+  private familiars: { expires: number; nextShot: number; mesh?: THREE.Group; pos: THREE.Vector3 }[] = [];
+
+  private buildFamiliarMesh(): THREE.Group {
+    const grp = new THREE.Group();
+    const coreMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+    const shellMat = new THREE.MeshBasicMaterial({
+      color: 0x818cf8,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+    });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    const core = new THREE.Mesh(SHARED_ORB_CORE_GEO, coreMat);
+    const shell = new THREE.Mesh(SHARED_ORB_SHELL_GEO, shellMat);
+    shell.scale.setScalar(1.35);
+    const ring1 = new THREE.Mesh(SHARED_ORB_RING_GEO, ringMat);
+    ring1.scale.setScalar(1.25);
+    ring1.rotation.x = Math.PI * 0.4;
+    ring1.name = 'fam-ring';
+    const tauntDisc = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(0x7c3aed, 0.48));
+    tauntDisc.position.y = -0.85;
+    tauntDisc.scale.setScalar(1.45);
+    grp.add(core, shell, ring1, tauntDisc);
+    return grp;
+  }
+
+  private getTeamAuraMultipliers(): { dmgMult: number; rateMult: number; auraCount: number } {
+    const r = this.activeRunes;
+    let dmgMult = 1;
+    let rateMult = 1;
+    let auraCount = 0;
+    if ((r.archive_lol_omni_soul ?? 0) > 0) { dmgMult += 0.35; auraCount++; }
+    if ((r.archive_lol_symphony_war ?? 0) > 0) { dmgMult += 0.25; rateMult += 0.25; auraCount++; }
+    if ((r.archive_lol_cloud ?? 0) > 0) { rateMult += 0.2; auraCount++; }
+    if ((r.archive_lol_ocean ?? 0) > 0) { dmgMult += 0.15; auraCount++; }
+    if ((r.archive_lol_inferno ?? 0) > 0) { dmgMult += 0.25; auraCount++; }
+    if ((r.archive_lol_courage_colossus ?? 0) > 0) { dmgMult += 0.2; auraCount++; }
+    if ((r.archive_lol_mountain ?? 0) > 0) { auraCount++; }
+    if ((r.archive_lol_golden_spatula ?? 0) > 0) { dmgMult += 0.3; rateMult += 0.15; auraCount++; }
+    return { dmgMult, rateMult, auraCount };
+  }
 
   private clearStageEntities(): void {
+    for (const f of this.familiars) {
+      if (f.mesh) this.renderer.dynamicGroup.remove(f.mesh);
+    }
     this.familiars = [];
     this.weaponRhythm = 0;
     this.activeDash = null;
@@ -2149,9 +2198,23 @@ export class CombatWorld {
       }
 
       if ((this.stats.talents.sorc_key_familiars ?? 0) > 0) {
-        if (this.familiars.length >= 3) this.familiars.shift();
-        this.familiars.push({expires:this.animClock+5,nextShot:this.animClock+0.12});
-        this.vfx.spawnShockwave(this.heroPos,1.6,0x82ddff,0.24);
+        if (this.familiars.length >= 3) {
+          const oldest = this.familiars.shift();
+          if (oldest?.mesh) this.renderer.dynamicGroup.remove(oldest.mesh);
+        }
+        const famMesh = this.buildFamiliarMesh();
+        const spawnPos = this.heroPos.clone().add(new THREE.Vector3(0, 1.0, 1.8));
+        famMesh.position.copy(spawnPos);
+        this.renderer.dynamicGroup.add(famMesh);
+        this.familiars.push({
+          expires: this.animClock + 8.0,
+          nextShot: this.animClock + 0.12,
+          mesh: famMesh,
+          pos: spawnPos.clone(),
+        });
+        this.vfx.spawnShockwave(this.heroPos, 2.2, 0x818cf8, 0.28, true);
+        this.vfx.spawnDamageText(this.heroPos, '🔮 召唤星灵!', 'notice');
+        this.sound.playArcane();
         return;
       }
       const hasSplit = this.stats.aspects.has('sorc_split_fireball');
@@ -4510,16 +4573,61 @@ export class CombatWorld {
       }
     }
 
-    this.familiars = this.familiars.filter(familiar => familiar.expires > this.animClock);
-    for (const [index,familiar] of this.familiars.entries()) {
+    // Update visible 3D summoned Star Spirits + Team Aura Hextech buffs!
+    const teamAura = this.getTeamAuraMultipliers();
+    const keepFamiliars: typeof this.familiars = [];
+    for (const f of this.familiars) {
+      if (f.expires > this.animClock) {
+        keepFamiliars.push(f);
+      } else if (f.mesh) {
+        this.renderer.dynamicGroup.remove(f.mesh);
+      }
+    }
+    this.familiars = keepFamiliars;
+
+    const famCount = Math.max(1, this.familiars.length);
+    for (const [index, familiar] of this.familiars.entries()) {
+      const angle = this.animClock * 1.35 + (index * Math.PI * 2) / famCount;
+      const orbitR = 2.05;
+      const targetPos = new THREE.Vector3(
+        this.heroPos.x + Math.sin(angle) * orbitR,
+        1.05 + Math.sin(this.animClock * 3.8 + index) * 0.18,
+        this.heroPos.z + Math.cos(angle) * orbitR
+      );
+      familiar.pos.copy(targetPos);
+      if (familiar.mesh) {
+        familiar.mesh.position.copy(targetPos);
+        familiar.mesh.rotation.y += dt * 3.2;
+        const ring = familiar.mesh.getObjectByName('fam-ring');
+        if (ring) {
+          ring.rotation.z += dt * 6.5;
+          ring.rotation.x = Math.PI * 0.4 + Math.sin(this.animClock * 3 + index) * 0.25;
+        }
+      }
+
       if (familiar.nextShot > this.animClock) continue;
-      familiar.nextShot = this.animClock+0.8;
-      const angle = this.animClock+index*Math.PI*2/3;
-      const origin = this.heroPos.clone().add(new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)));
-      const target = this.monsters.find(monster => monster.hp>0 && monster.pos.distanceToSquared(origin) < 100);
-      this.vfx.spawnBurst(origin,0x97d8ff,3,0.8,0.25);
-      if (target) this.spawnPlayerProjectile({origin,dir:target.pos.clone().sub(origin).normalize(),homing:true,
-        speed:15,damage:this.stats.atk*0.85*this.stats.coreDmgMult*(Object.values(this.hero.equipped).filter(item=>item?.ascension===0).length>=2?1.55:1),radius:0.25,life:1.2,pierce:1,colorHex:0x97d8ff});
+      familiar.nextShot = this.animClock + Math.max(0.32, 0.78 / teamAura.rateMult);
+      const origin = familiar.pos.clone();
+      const target = this.monsters.find(
+        (monster) => monster.hp > 0 && monster.pos.distanceToSquared(origin) < 144
+      );
+      this.vfx.spawnBurst(origin, 0x97d8ff, 3, 1.0, 0.2);
+      if (target) {
+        const starSetBonus =
+          Object.values(this.hero.equipped).filter((item) => item?.ascension === 0).length >= 2 ? 1.55 : 1;
+        this.spawnPlayerProjectile({
+          origin,
+          dir: target.pos.clone().sub(origin).normalize(),
+          homing: true,
+          speed: 16,
+          damage: this.stats.atk * 1.15 * this.stats.coreDmgMult * starSetBonus * teamAura.dmgMult,
+          radius: 0.34,
+          life: 1.35,
+          pierce: 1,
+          colorHex: teamAura.auraCount > 0 ? 0xc084fc : 0x38bdf8,
+          kind: 'orb',
+        });
+      }
     }
     this.updateMonsters(dt);
     this.updateProjectiles(dt);
@@ -4608,11 +4716,18 @@ export class CombatWorld {
       let targetPos = this.heroPos;
       let hittingSummon = false;
       if (this.familiars.length > 0) {
-        const tauntRadius = (this.stats.activeSetCounts.sorc_growth ?? 0) >= 2 ? 9.5 : 5.8;
-        const angle = this.animClock;
-        const famPos = this.heroPos.clone().add(new THREE.Vector3(Math.sin(angle) * 1.15, 0, Math.cos(angle) * 1.15));
-        if (m.pos.distanceTo(famPos) <= tauntRadius) {
-          targetPos = famPos;
+        const tauntRadius = (this.stats.activeSetCounts.sorc_growth ?? 0) >= 2 ? 10.5 : 6.5;
+        let closestFam: THREE.Vector3 | null = null;
+        let closestD = tauntRadius;
+        for (const fam of this.familiars) {
+          const d = Math.hypot(m.pos.x - fam.pos.x, m.pos.z - fam.pos.z);
+          if (d <= closestD) {
+            closestD = d;
+            closestFam = fam.pos;
+          }
+        }
+        if (closestFam) {
+          targetPos = closestFam;
           hittingSummon = true;
           this.applyMonsterDebuff(m, 'quagmire', 1);
         }
