@@ -542,14 +542,24 @@ export class CombatWorld {
   }
 
   public recomputeStats(healToFull = false): void {
-    const r = this.effectiveRunes = {...this.hero.permanentRunes};
-    const seals = [...Object.values(this.hero.equipped).map(item=>item?.archiveSeal),this.hero.wing?.archiveSeal];
-    const cards = this.biome === 'hex_archive' ? [...this.archiveRun,...seals] : seals;
+    const r = this.effectiveRunes = { ...this.hero.permanentRunes };
+    // Expand ARCHIVE_EFFECTS for ALL permanent LOL Hextech augments (not just hex_archive / seals!)
+    for (const [id, count] of Object.entries(this.hero.permanentRunes ?? {}) as [RuneId, number][]) {
+      if (!count || count <= 0) continue;
+      const underlying = ARCHIVE_EFFECTS[id];
+      if (underlying) {
+        r[underlying] = Math.min(RUNE_DEFS[underlying].maxStacks, (r[underlying] ?? 0) + count);
+      }
+    }
+    const seals = [...Object.values(this.hero.equipped).map(item => item?.archiveSeal), this.hero.wing?.archiveSeal];
+    const cards = this.biome === 'hex_archive' ? [...this.archiveRun, ...seals] : seals;
     for (const id of cards) {
       if (!id || !isArchiveRune(id)) continue;
       r[id] = (r[id] ?? 0) + 1;
       const underlying = ARCHIVE_EFFECTS[id];
-      if (underlying) r[underlying] = Math.min(RUNE_DEFS[underlying].maxStacks,(r[underlying] ?? 0)+1);
+      if (underlying) {
+        r[underlying] = Math.min(RUNE_DEFS[underlying].maxStacks, (r[underlying] ?? 0) + 1);
+      }
     }
     const frenzyActive = this.buffFrenzyTimer > 0 ? r.combo_frenzy ?? 0 : 0;
     const barrierAtkBonus = this.barrier > 0 ? (r.sacred_barrier ?? 0) * 0.16 : 0;
@@ -1491,7 +1501,7 @@ export class CombatWorld {
     // Normal Rift / Boss Raid / Sanctum: permanently engrave ANY selected LOL Hextech Augment!
     const legacy = this.hero.permanentRunes ??= {};
     legacy[runeId] = (legacy[runeId] ?? 0) + 1;
-    if (runeId === 'phoenix_rebirth') {
+    if (runeId === 'phoenix_rebirth' || ARCHIVE_EFFECTS[runeId] === 'phoenix_rebirth') {
       this.phoenixChargesLeft += 1;
     }
     this.archiveDraft = [];
