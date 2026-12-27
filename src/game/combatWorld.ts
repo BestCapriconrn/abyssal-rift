@@ -418,6 +418,7 @@ export class CombatWorld {
   private doubleReady=0;
   private awakenUntil = 0;
   private trueshotReady = 0;
+  private bladeWaltzReady = 0;
   private laserReady = 0;
   private cerberus = {actor:0,hits:0,attacks:0,until:0,markedUntil:0,lastAttack:0};
   private weaponRhythm = 0;
@@ -1487,6 +1488,30 @@ export class CombatWorld {
     this.archiveRerolled.add(index);
     this.archiveDraft[index] = pick;
     this.callbacks.onPromptRuneChoices([...this.archiveDraft]);
+  }
+
+  public rerollNormalRuneDraft(cost = 10): boolean {
+    if ((this.save.diamonds ?? 0) < cost) {
+      this.callbacks.onToast(`💎 钻石不足！刷新海克斯需要 ${cost} 钻石。`, 'warn');
+      return false;
+    }
+    this.save.diamonds = (this.save.diamonds ?? 0) - cost;
+    persistSaveData(this.save);
+    const choices = rollRuneChoices(this.activeRunes, 3, (this.stats.activeSetCounts.prism_set ?? 0) >= 6);
+    if (choices.length > 0) {
+      this.callbacks.onPromptRuneChoices(choices);
+      this.callbacks.onToast(`🔄 消耗 ${cost} 钻石，已刷新一组新海克斯！`, 'info');
+    }
+    this.callbacks.onStateChanged();
+    return true;
+  }
+
+  public skipRuneDraft(): void {
+    this.archiveDraft = [];
+    this.paused = false;
+    this.uiPaused = false;
+    this.callbacks.onToast('⏭ 已跳过本次海克斯选择。', 'info');
+    this.callbacks.onStateChanged();
   }
 
   public chooseRune(runeId: RuneId): void {
@@ -4440,6 +4465,30 @@ export class CombatWorld {
             this.damageMonster(m, orbDmg, 0, false);
           }
         }
+      }
+    }
+
+    // Reworked Blade Waltz (利刃华尔兹): rapidly dashes back and forth across monsters leaving phantom slash trails!
+    const waltzStacks = this.activeRunes.archive_lol_blade_waltz ?? 0;
+    if (waltzStacks > 0 && this.mode !== 'camp' && this.monsters.length > 0 && this.animClock >= this.bladeWaltzReady) {
+      const alive = this.monsters.filter((m) => m.hp > 0 && m.pos.distanceTo(this.heroPos) <= 10.5);
+      if (alive.length > 0) {
+        this.bladeWaltzReady = this.animClock + Math.max(1.2, 2.4 - (waltzStacks - 1) * 0.25);
+        const hits = Math.min(8, 4 + waltzStacks);
+        let prevPos = this.heroPos.clone();
+        const waltzDmg = this.stats.atk * (1.85 + waltzStacks * 0.45);
+        for (let i = 0; i < hits; i++) {
+          const target = alive[i % alive.length];
+          if (!target || target.hp <= 0) continue;
+          this.vfx.spawnLightningBolt(prevPos, target.pos, i % 2 === 0 ? 0xf5d0fe : 0x38bdf8);
+          this.vfx.spawnSlashArc(target.pos, i * 1.15, 1.9, i % 2 === 0 ? 0xe879f9 : 0x7dd3fc);
+          const ghost = buildHeroPhantomSnapshot(this.heroRig.body, target.pos, this.heroYaw + i * 1.1, 0xc084fc, 0.15);
+          this.vfx.spawnFadingObject(ghost.group, ghost.mat, 0.28);
+          this.damageMonster(target, waltzDmg, 0.15, false);
+          prevPos = target.pos.clone();
+        }
+        this.sound.playSlash();
+        this.vfx.spawnDamageText(this.heroPos, '⚔ 利刃华尔兹!', 'notice');
       }
     }
 

@@ -3086,11 +3086,45 @@ export class GameUI {
     card.innerHTML = `
       <div class="modal-header">
         <div class="modal-title">💠 LOL 海克斯赐福 · 选择一项流派强化（★ 永久携出塔外生效，共 ${getAllLolAugments().length} 种海克斯）</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="hud-btn" id="btn-rune-reroll" style="padding:5px 10px;border-color:#38bdf8;color:#7dd3fc;">
+            🔄 刷新全部 (💎 10)
+          </button>
+          <button class="hud-btn" id="btn-rune-skip" style="padding:5px 10px;color:#cbd5e1;">
+            ⏭ 不选 / 跳过
+          </button>
+        </div>
       </div>
       <div class="modal-body">
-        <div class="draft-instructions">选中一张牌确认选择</div><div class="rune-choices-grid draft-layout" id="rune-grid"></div>
+        <div class="draft-instructions">选中一张牌确认选择 · 持有 💎 ${gameNumber(this.world.save.diamonds ?? 0)}</div>
+        <div class="rune-choices-grid draft-layout" id="rune-grid"></div>
       </div>
     `;
+
+    card.querySelector('#btn-rune-reroll')?.addEventListener('click', () => {
+      if (this.world.archiveDraft.length > 0) {
+        if ((this.world.save.diamonds ?? 0) < 10) {
+          this.showToast('💎 钻石不足！刷新需要 10 钻石。', 'warn');
+          return;
+        }
+        this.world.save.diamonds = (this.world.save.diamonds ?? 0) - 10;
+        for (let i = 0; i < this.world.archiveDraft.length; i++) {
+          this.world.archiveRerolled.delete(i);
+          this.world.rerollArchive(i);
+        }
+        this.showToast('🔄 消耗 10 钻石，已刷新一组海克斯！', 'info');
+        this.onStateChanged();
+        return;
+      }
+      this.world.rerollNormalRuneDraft(10);
+    });
+
+    card.querySelector('#btn-rune-skip')?.addEventListener('click', () => {
+      this.activeModal = 'none';
+      this.world.setUiPaused(false);
+      this.renderModal();
+      this.world.skipRuneDraft();
+    });
 
     const grid = card.querySelector('#rune-grid')!;
     const archive = this.world.archiveDraft.length > 0;

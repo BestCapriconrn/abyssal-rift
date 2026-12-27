@@ -110,7 +110,7 @@ const LOL_CARDS: LolCardTuple[] = [
 
   // ==================== 新增 41 张历史版本已移除 / 经典强力 LOL 斗魂与大乱斗海克斯 ====================
   // --- 棱彩阶（Prismatic · 昔日神级/绝版超模回归） ---
-  ['blade_waltz', '利刃华尔兹 · Blade Waltz', 'ancient', '⚔️', '技能异变', '周围出现幽影符剑旋舞护体，持续切割近身敌群。', 'orbit_blades'],
+  ['blade_waltz', '利刃华尔兹 · Blade Waltz', 'ancient', '⚔️', '技能异变', '每 2.4 秒化身剑影在周围怪物之间高速来回穿梭 5 次，留下残影与高额乱斩！'],
   ['omni_soul', '全能龙魂 · Omni Soul', 'ancient', '🐉', '进攻法则', '集齐四龙之力：攻击 +25%、生命 +30%、护甲 +35%（叠加生效）。', 'iron_fortress'],
   ['master_duality', '二元法则 · Master of Duality', 'ancient', '☯️', '进攻法则', '攻法双修：大幅提升总攻击伤害 +25% 并可无限叠加！', 'berserk_giant'],
   ['symphony_war', '战争交响 · Symphony of War', 'ancient', '🎵', '进攻法则', '叠加致命节奏与征服者：击杀狂热触发攻速与总伤暴涨！', 'combo_frenzy'],
@@ -155,6 +155,23 @@ const LOL_CARDS: LolCardTuple[] = [
   ['masterwork', '大师锻造 · Masterwork', 'rare', '⚒️', '太古寻宝', '装备寻宝率与货币获取量大幅提升！', 'treasure_greed'],
   ['first_aid', '急救包 · First-Aid Kit', 'rare', '💧', '不朽守护', '生命偷取 +4%，击杀额外回复生命！', 'vampire_fang'],
   ['blunt_force', '钝器打击 · Blunt Force', 'rare', '🛡️', '破境杀戮', '近身肉搏增伤 +22%，并提高近战减伤！', 'close_quarters'],
+
+  // ==================== 新增 15 张高爆爽感经典 LOL 海克斯（扩充至 87 张！） ====================
+  ['apex_inventor', '极客发明家 · Apex Inventor', 'ancient', '⚙️', '进攻法则', '装备与海克斯冷却全面加速，攻速与技能循环暴涨！', 'chrono_flux'],
+  ['dark_blessing', '黑暗契约 · Dark Blessing', 'ancient', '🩸', '不朽守护', '汲取敌人灵魂转化为巨额全能吸血与护甲！', 'vampire_fang'],
+  ['fey_magic', '仙灵魔法 · Fey Magic', 'epic', '🧚', '技能异变', '定期释放极寒魔法环冻结并减速周围怪物！', 'frost_pulse'],
+  ['holy_fire', '圣火 · Holy Fire', 'epic', '🔥', '技能异变', '攻击与核心技能引发天火陨石轰击！', 'meteor_shower'],
+  ['frost_wraith', '冰霜怨灵 · Frost Wraith', 'epic', '❄️', '破境杀戮', '所有攻击施加寒冷减速，对减速目标伤害 +22%！', 'frost_chill'],
+  ['goredrinker', '渴血战斧 · Goredrinker', 'epic', '🪓', '不朽守护', '每次叠加提高吸血与最大生命续航！', 'vampire_fang'],
+  ['executioner_edge', '斩杀之锋 · Executioner', 'epic', '🗡️', '破境杀戮', '对精英与首领伤害暴涨，残血斩杀能力极大提升！', 'giant_slayer'],
+  ['lightning_rod', '避雷针 · Lightning Rod', 'ancient', '⚡', '技能异变', '命中高概率弹射连锁天雷轰击周围敌群！', 'chain_thunder'],
+  ['omni_vamp', '贪欲猎手 · Ravenous Hunter', 'rare', '🧛', '不朽守护', '全能吸血 +4%，战斗持续回血（溢出自动转生命）！', 'vampire_fang'],
+  ['celestial_body', '星界躯体 · Celestial Body', 'rare', '🛡️', '不朽守护', '最大生命 +30%、护甲 +35%，坦度直线飞跃！', 'iron_fortress'],
+  ['crit_surge', '狂暴之刃 · Crit Surge', 'epic', '🎯', '进攻法则', '暴击几率 +8%、暴击伤害 +32%，直伤爆发飙升！', 'crit_execution'],
+  ['echo_storm', '风暴回响 · Storm Echo', 'ancient', '🌀', '技能异变', '攻击概率引发虚空引力震爆聚拢敌群！', 'gravity_vortex'],
+  ['shadow_volley', '幽影连射 · Shadow Volley', 'ancient', '🏹', '技能异变', '所有投射物、火球、箭矢数量额外 +1！', 'multi_proj'],
+  ['soul_detonate', '灵魂爆破 · Soul Detonate', 'epic', '💥', '技能异变', '击杀怪物引发高额范围灵魂尸爆清场！', 'corpse_explode'],
+  ['prismatic_luck', '棱彩祝福 · Prismatic Luck', 'ancient', '🌈', '太古寻宝', '寻宝爆率与远古/太古装备掉落概率大幅提高！', 'primal_omen'],
 ];
 
 export const ARCHIVE_EFFECTS: Partial<Record<RuneId, RuneId>> = {};
@@ -170,8 +187,8 @@ for (const [key, name, tier, icon, category, text, mappedEffect] of LOL_CARDS) {
     tier,
     icon,
     category,
-    maxStacks: 1,
-    descPerStack: () => text,
+    maxStacks: 5,
+    descPerStack: (s) => (s > 1 ? `[Lv.${s}] ${text}` : text),
   };
 }
 
@@ -224,9 +241,13 @@ export function rollRuneChoices(
   count = 3,
   rainbow = false
 ): RuneDef[] {
-  const available = getAllLolAugments().filter(
+  let available = getAllLolAugments().filter(
     (r) => (currentStacks[r.id] ?? 0) < r.maxStacks
   );
+  // Never run dry even if a player maxes all 87 augments — fall back to full pool so upgrades always stay fun!
+  if (available.length === 0) {
+    available = getAllLolAugments();
+  }
   const picked: RuneDef[] = [];
   const usedCats = new Set<string>();
 
