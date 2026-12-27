@@ -911,13 +911,21 @@ export class CombatWorld {
   }
 
   private familiars: {
-    expires: number;
+    hp: number;
+    maxHp: number;
     nextShot: number;
     mesh?: THREE.Group;
     rig?: MonsterRig;
     pos: THREE.Vector3;
     yaw: number;
   }[] = [];
+
+  private getFamiliarMaxHp(): number {
+    const cosmosBonus = 1 + (this.stats.talents.sorc_cosmos_mind ?? 0) * 0.08;
+    const bannerBonus = 1 + (this.activeRunes.archive_lol_spirit_banner ?? 0) * 0.35;
+    const mountainBonus = (this.activeRunes.archive_lol_mountain ?? 0) > 0 ? 1.3 : 1;
+    return Math.max(100, Math.round(this.stats.maxHp * 0.85 * cosmosBonus * bannerBonus * mountainBonus));
+  }
 
   private getMaxFamiliars(): number {
     let cap = 3;
@@ -2241,10 +2249,12 @@ export class CombatWorld {
       if ((this.stats.talents.sorc_key_familiars ?? 0) > 0) {
         const maxCap = this.getMaxFamiliars();
         if (this.familiars.length >= maxCap) {
-          // Do NOT kill & respawn existing minions! Refresh the oldest one's duration smoothly in place!
-          const oldest = this.familiars.reduce((a, b) => (a.expires <= b.expires ? a : b));
-          oldest.expires = this.animClock + 10.0;
-          this.vfx.spawnShockwave(oldest.pos, 1.55, 0x818cf8, 0.24, true);
+          // Minions persist until killed! Re-casting RMB heals the most injured minion!
+          const injured = this.familiars.reduce((a, b) => (a.hp / a.maxHp <= b.hp / b.maxHp ? a : b));
+          const heal = Math.round(injured.maxHp * 0.45);
+          injured.hp = Math.min(injured.maxHp, injured.hp + heal);
+          this.vfx.spawnShockwave(injured.pos, 1.55, 0x38bdf8, 0.24, true);
+          this.vfx.spawnDamageText(injured.pos, `💚 +${gameNumber(heal)}`, 'heal');
           this.sound.playArcane();
           return;
         }
@@ -2253,10 +2263,12 @@ export class CombatWorld {
         const spawnPos = this.clampToArena(
           this.heroPos.clone().add(new THREE.Vector3(Math.sin(spreadAng) * 2.1, 0, Math.cos(spreadAng) * 2.1))
         );
+        const famMaxHp = this.getFamiliarMaxHp();
         grp.position.copy(spawnPos);
         this.renderer.dynamicGroup.add(grp);
         this.familiars.push({
-          expires: this.animClock + 10.0,
+          hp: famMaxHp,
+          maxHp: famMaxHp,
           nextShot: this.animClock + 0.18,
           mesh: grp,
           rig,
@@ -2580,7 +2592,7 @@ export class CombatWorld {
       const needsSummon =
         !isSummonBuild ||
         this.familiars.length < this.getMaxFamiliars() ||
-        this.familiars.some((f) => f.expires - this.animClock < 3.5);
+        this.familiars.some((f) => f.hp < f.maxHp * 0.55);
       const coreRange = this.hero.classId === 'barbarian' && !this.hero.specialization ? 3.5 : 11.5;
       if (needsSummon && bestD <= coreRange) {
         this.castCore();
@@ -4632,11 +4644,17 @@ export class CombatWorld {
 
     // Update TRUE AUTONOMOUS 3D Star Spirit Minion Units (follow formation / chase enemies / cast / tank!)
     const teamAura = this.getTeamAuraMultipliers();
+    // Keep minions alive permanently until killed by monster attacks!
+    const famMaxHpNow = this.getFamiliarMaxHp();
     const keepFamiliars: typeof this.familiars = [];
     for (const f of this.familiars) {
-      if (f.expires > this.animClock) {
+      if (f.hp > 0) {
+        f.maxHp = famMaxHpNow;
+        if (f.hp > f.maxHp) f.hp = f.maxHp;
         keepFamiliars.push(f);
       } else if (f.mesh) {
+        this.vfx.spawnBurst(f.pos, 0x818cf8, 12, 4.4, 0.16);
+        this.vfx.spawnDamageText(f.pos, '💔 星灵阵亡', 'notice');
         this.renderer.dynamicGroup.remove(f.mesh);
         disposeOwned(f.mesh);
       }
@@ -4830,21 +4848,20 @@ export class CombatWorld {
 
       // Summon / Familiar Taunt Aggro: nearby monsters prioritize attacking familiars & trigger Quagmire!
       let targetPos = this.heroPos;
-      let hittingSummon = false;
+      let targetFam: (typeof this.familiars)[number] | null = null;
       if (this.familiars.length > 0) {
         const tauntRadius = (this.stats.activeSetCounts.sorc_growth ?? 0) >= 2 ? 10.5 : 6.5;
-        let closestFam: THREE.Vector3 | null = null;
         let closestD = tauntRadius;
         for (const fam of this.familiars) {
+          if (fam.hp <= 0) continue;
           const d = Math.hypot(m.pos.x - fam.pos.x, m.pos.z - fam.pos.z);
           if (d <= closestD) {
             closestD = d;
-            closestFam = fam.pos;
+            targetFam = fam;
+            targetPos = fam.pos;
           }
         }
-        if (closestFam) {
-          targetPos = closestFam;
-          hittingSummon = true;
+        if (targetFam) {
           this.applyMonsterDebuff(m, 'quagmire', 1);
         }
       }
@@ -4899,8 +4916,10 @@ export class CombatWorld {
           if (!playArtworkAttack(m.rig.body)) {
             m.rig.weaponArm.rotation.x = -1.1;
           }
-          if (hittingSummon) {
-            // Monster hits summon -> deepens Quagmire (reduced damage & strong slow)!
+          if (targetFam) {
+            // Monster hits persistent summon -> deals real damage to minion HP & deepens Quagmire!
+            const famDmg = Math.max(1, Math.round(m.atk * ((m.quagmireTimer ?? 0) > 0 ? 0.65 : 1)));
+            targetFam.hp = Math.max(0, targetFam.hp - famDmg);
             this.applyMonsterDebuff(m, 'quagmire', 1);
             if ((m.quagmireTimer ?? 0) > 0 && Math.random() < 0.35) {
               this.vfx.spawnDamageText(m.pos, '🌑 深入泥潭', 'normal');

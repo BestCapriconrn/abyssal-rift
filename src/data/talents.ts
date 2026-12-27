@@ -170,7 +170,7 @@ export const TALENT_TREES: Record<ClassId, TalentNodeDef[]> = {
     {
       id: 'sorc_key_familiars', classId: 'sorcerer', branch: 'c', branchName: '星灵召唤系', tier: 3, reqPointsSpent: 18,
       name: '【核心】星灵契约', icon: '🔮', maxRank: 1,
-      desc: () => `核心技能改为召唤星灵仆从（基础 3 只，持续 10 秒，彩虹套与召唤海克斯最高扩至 12 只），独立追怪拉仇恨并施放法球！`,
+      desc: () => `核心技能改为召唤常驻星灵仆从（基础 3 只，彩虹套与召唤海克斯最高扩至 12 只；除非被怪物击杀否则永久存在，满编再放右键可治疗最残血星灵）！`,
     },
   ],
 
