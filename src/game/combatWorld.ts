@@ -174,6 +174,9 @@ interface Projectile {
   colorHex: number;
   chill?: boolean;
   basicAttack?: number;
+  familiar?: boolean;
+  homingTarget?: MonsterEntity;
+  retargetAt?: number;
 }
 
 interface GroundHazard {
@@ -893,13 +896,16 @@ export class CombatWorld {
     }
   }
 
+  private orbitVisualCount = -1;
+
   private syncOrbitBlades(): void {
+    const bladeCount = Math.min(10, (this.activeRunes.orbit_blades ?? 0) * 2);
+    if (bladeCount === this.orbitVisualCount && this.orbitGroup.children.length === bladeCount) return;
+    this.orbitVisualCount = bladeCount;
     while (this.orbitGroup.children.length > 0) {
       this.orbitGroup.remove(this.orbitGroup.children[0]);
     }
-    const stacks = this.activeRunes.orbit_blades ?? 0;
-    if (stacks <= 0) return;
-    const bladeCount = Math.min(10, stacks * 2);
+    if (!bladeCount) return;
     const mat = getDropStdMat(0x59f3ff, 1.3);
     for (let i = 0; i < bladeCount; i++) {
       const blade = new THREE.Mesh(SHARED_ORBIT_BLADE_GEO, mat);
@@ -911,10 +917,13 @@ export class CombatWorld {
     }
   }
 
+  private nextFamiliarImpactFx = 0;
+  private readonly recentHitFx = new WeakMap<MonsterEntity, number>();
   private familiars: {
     hp: number;
     maxHp: number;
     nextShot: number;
+    hasTarget?: boolean;
     mesh?: THREE.Group;
     rig?: MonsterRig;
     pos: THREE.Vector3;
@@ -2819,6 +2828,7 @@ export class CombatWorld {
     frost?: boolean;
     basicAttack?: number;
     kind?: 'orb' | 'arrow' | 'blade' | 'wave' | 'default';
+    familiarTarget?: MonsterEntity;
   }): Projectile {
     const kind =
       opts.kind ??
@@ -2831,7 +2841,10 @@ export class CombatWorld {
     const glowMat = getDropBasicMat(opts.colorHex, 0.48);
 
     let mesh: THREE.Object3D;
-    if (kind === 'orb') {
+    if (opts.familiarTarget) {
+      mesh = new THREE.Mesh(SHARED_ORB_CORE_GEO, getDropBasicMat(opts.colorHex, 0.92));
+      mesh.scale.setScalar(opts.explosiveRadius ? 1.60 : 1.1);
+    } else if (kind === 'orb') {
       const grp = new THREE.Group();
       const s = opts.explosiveRadius ? 1.48 : 1.0;
       const core = new THREE.Mesh(SHARED_ORB_CORE_GEO, SHARED_ORB_WHITE_MAT);
@@ -2901,6 +2914,8 @@ export class CombatWorld {
       explosiveRadius: opts.explosiveRadius,
       gravityPull: opts.gravityPull,
       homing: opts.homing,
+      familiar: !!opts.familiarTarget,
+      homingTarget: opts.familiarTarget,
       colorHex: opts.colorHex,
       basicAttack:opts.basicAttack,
       chill: opts.frost || (this.activeRunes.frost_chill ?? 0) > 0 || (this.stats.talents.sorc_key_zero ?? 0) > 0,
@@ -3264,7 +3279,7 @@ export class CombatWorld {
       m.hitFlash = 0.12;
       this.sound.playHit(isCrit);
       this.vfx.spawnBurst(m.pos, isCrit ? 0xffaa22 : 0xd9cfc1, 4, 2.8, 0.11);
-      this.vfx.spawnDamageText(m.pos, isCrit ? `暴击 ${gameNumber(finalDmg)}!` : `${gameNumber(finalDmg)}`, isCrit ? 'crit' : 'normal');
+      this.vfx.recordDamage(m.id, m.pos, finalDmg, isCrit);
       return;
     }
 
@@ -3281,8 +3296,11 @@ export class CombatWorld {
     m.hp -= finalDmg;
     m.hitFlash = 0.11;
     this.sound.playHit(isCrit);
-    this.vfx.spawnBurst(m.pos, 0xc92a2a, isCrit ? 6 : 3, 3.4, 0.11);
-    this.vfx.spawnDamageText(m.pos, isCrit ? `暴击 ${gameNumber(finalDmg)}!` : `${gameNumber(finalDmg)}`, isCrit ? 'crit' : 'normal');
+    if ((this.recentHitFx.get(m) ?? -Infinity) <= this.animClock) {
+      this.recentHitFx.set(m, this.animClock + 0.06);
+      this.vfx.spawnBurst(m.pos, 0xc92a2a, isCrit ? 6 : 3, 3.4, 0.11);
+    }
+    this.vfx.recordDamage(m.id, m.pos, finalDmg, isCrit);
 
     if (this.stats.lifeSteal > 0 && allowProcs) {
       const heal = Math.round(finalDmg * this.stats.lifeSteal);
@@ -3333,7 +3351,8 @@ export class CombatWorld {
 
   private handleMonsterDeath(m: MonsterEntity): void {
     const idx = this.monsters.indexOf(m);
-    if (idx >= 0) this.monsters.splice(idx, 1);
+    if (idx < 0) return;
+    this.monsters.splice(idx, 1);
     if((m.isBoss||m.isElite)&&this.activeRunes.archive_lol_engine){
       this.tankStacks++;this.recomputeStats(false);
     }
@@ -4761,6 +4780,11 @@ export class CombatWorld {
     const hasSoulBond = (this.activeRunes.archive_lol_soul_bond ?? 0) > 0;
     const isPrismatic = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
 
+    const starSetBonus = Object.values(this.hero.equipped).filter(item=>item?.ascension===0).length>=2 ? 1.55 : 1;
+    const talentScale = 1 + (this.stats.talents.sorc_star_link ?? 0)*.1 + (this.stats.talents.sorc_cosmos_mind ?? 0)*.06;
+    const orbCount = 1 + (isPrismatic ? Math.min(3, this.activeRunes.multi_proj ?? 0) : 0);
+    const inheritGravity = isPrismatic && (this.activeRunes.gravity_vortex ?? 0) > 0;
+    const upAxis = new THREE.Vector3(0, 1, 0);
     for (const [index, familiar] of this.familiars.entries()) {
       // Find nearest enemy to engage independently!
       let target: MonsterEntity | null = null;
@@ -4826,6 +4850,13 @@ export class CombatWorld {
         animateArtwork(familiar.rig.body, dt, moving);
       }
 
+      if (!target) {
+        familiar.hasTarget = false;
+      } else if (!familiar.hasTarget) {
+        familiar.hasTarget = true;
+        // Keep the same attack interval after acquisition, but spread simultaneous openings.
+        familiar.nextShot = Math.max(familiar.nextShot, this.animClock + index * 0.013);
+      }
       if (target && familiar.nextShot <= this.animClock) {
         // Inherit hero attack speed + team aura haste (scales smoothly into endgame!)
         const heroAspd = Math.max(1, this.stats.atkSpeed);
@@ -4833,20 +4864,11 @@ export class CombatWorld {
         if (familiar.rig) playArtworkAttack(familiar.rig.body);
         const origin = familiar.pos.clone();
         origin.y = 1.05;
-        const starSetBonus =
-          Object.values(this.hero.equipped).filter((item) => item?.ascension === 0).length >= 2 ? 1.55 : 1;
-        const talentScale =
-          1 +
-          (this.stats.talents.sorc_star_link ?? 0) * 0.1 +
-          (this.stats.talents.sorc_cosmos_mind ?? 0) * 0.06;
         const dmg = this.stats.atk * 2.35 * this.stats.coreDmgMult * starSetBonus * teamAura.dmgMult * talentScale;
         const baseDir = target.pos.clone().sub(origin).setY(0).normalize();
-        const extraProj = isPrismatic ? Math.min(3, this.activeRunes.multi_proj ?? 0) : 0;
-        const orbCount = 1 + extraProj;
-        const inheritGravity = isPrismatic && (this.activeRunes.gravity_vortex ?? 0) > 0;
         for (let i = 0; i < orbCount; i++) {
           const spread = (i - (orbCount - 1) / 2) * 0.2;
-          const dir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+          const dir = baseDir.clone().applyAxisAngle(upAxis, spread);
           this.spawnPlayerProjectile({
             origin,
             dir,
@@ -4860,6 +4882,7 @@ export class CombatWorld {
             gravityPull: i === 0 && inheritGravity,
             colorHex: isPrismatic ? 0xe879f9 : teamAura.auraCount > 0 ? 0xa78bfa : 0x38bdf8,
             kind: 'orb',
+            familiarTarget: target,
           });
         }
         // Rainbow 6pc: Summons inherit Hero's Hextech procs (Chain Lightning, Meteor Shower, etc.)!
@@ -5158,6 +5181,8 @@ export class CombatWorld {
     });
   }
 
+  private readonly familiarGuidance = new THREE.Vector3();
+
   private updateProjectiles(dt: number): void {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
@@ -5168,7 +5193,24 @@ export class CombatWorld {
         continue;
       }
 
-      if (p.fromPlayer && p.homing && this.monsters.length > 0) {
+      if (p.familiar && p.homingTarget && (p.homingTarget.hp <= 0 || p.homingTarget.pos.distanceToSquared(p.pos) > 7.5 ** 2 || !this.monsters.includes(p.homingTarget))) {
+        p.homingTarget = undefined;
+      }
+      if (p.familiar && !p.homingTarget && this.animClock >= (p.retargetAt ?? 0)) {
+        p.retargetAt = this.animClock + 0.12;
+        let nearest = 7.5 ** 2;
+        for (const m of this.monsters) {
+          const distance = m.pos.distanceToSquared(p.pos);
+          if (m.hp > 0 && distance < nearest) {
+            nearest = distance;
+            p.homingTarget = m;
+          }
+        }
+      }
+      if (p.familiar && p.homingTarget) {
+        const desired = this.familiarGuidance.subVectors(p.homingTarget.pos, p.pos).setY(0);
+        p.vel.lerp(desired.setLength(p.vel.length()), Math.min(1, dt * 8));
+      } else if (!p.familiar && p.fromPlayer && p.homing && this.monsters.length > 0) {
         let nearest: MonsterEntity | null = null;
         let bestD = 7.5;
         for (const m of this.monsters) {
@@ -5190,7 +5232,7 @@ export class CombatWorld {
 
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos);
-      if (p.kind === 'orb') {
+      if (p.kind === 'orb' && !p.familiar) {
         const ring = p.mesh.getObjectByName('orb-ring');
         if (ring) {
           ring.rotation.z += dt * 11;
@@ -5212,20 +5254,25 @@ export class CombatWorld {
       if (p.fromPlayer) {
         this.damageNearbyCrates(p.pos, p.radius + 0.25);
         let removed = false;
-        for (const m of [...this.monsters]) {
-          if (p.hitIds.has(m.id)) continue;
-          if (Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) <= p.radius + m.radius) {
+        // Explosive orbs stop at the first collision. Piercing shots can remove enemies mid-loop.
+        const targets = p.explosiveRadius ? this.monsters : [...this.monsters];
+        for (const m of targets) {
+          if (m.hp <= 0 || p.hitIds.has(m.id)) continue;
+          if ((m.pos.x - p.pos.x) ** 2 + (m.pos.z - p.pos.z) ** 2 <= (p.radius + m.radius) ** 2) {
             p.hitIds.add(m.id);
             if (p.gravityPull) {
               this.triggerGravityVortex(p.pos);
               p.gravityPull = false;
             }
             if (p.explosiveRadius) {
-              this.sound.playExplosion();
-              this.vfx.spawnShockwave(p.pos, p.explosiveRadius, p.colorHex, 0.26, true);
-              this.vfx.spawnBurst(p.pos, p.colorHex, 8, 5.0, 0.16);
+              if (!p.familiar || this.animClock >= this.nextFamiliarImpactFx) {
+                if (p.familiar) this.nextFamiliarImpactFx = this.animClock + 0.043;
+                this.sound.playExplosion();
+                this.vfx.spawnShockwave(p.pos, p.explosiveRadius, p.colorHex, 0.26, true);
+                this.vfx.spawnBurst(p.pos, p.colorHex, p.familiar ? 4 : 8, 5.0, 0.16);
+              }
               for (const target of [...this.monsters]) {
-                if (Math.hypot(target.pos.x - p.pos.x, target.pos.z - p.pos.z) <= p.explosiveRadius + target.radius) {
+                if (target.hp > 0 && (target.pos.x - p.pos.x) ** 2 + (target.pos.z - p.pos.z) ** 2 <= (p.explosiveRadius + target.radius) ** 2) {
                   if (p.chill) target.chillTimer=Math.max(target.chillTimer,2.4);
                   const shatter = this.hero.classId === 'sorcerer' && (this.stats.talents.sorc_key_zero ?? 0) > 0
                     && (target.shatterUntil ?? 0) > this.animClock;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gameNumber } from '../data/gameNumber';
 import { DioramaRenderer } from './dioramaRenderer';
 
 interface Particle3D {
@@ -74,6 +75,11 @@ export class VfxManager {
   private renderer: DioramaRenderer;
   private floatingLayer: HTMLElement;
   private particles: Particle3D[] = [];
+  private readonly particleMeshes: THREE.Mesh[] = [];
+  private burstBudget = 33;
+  private boltBudget = 6;
+  private readonly hits = new Map<number, { pos: THREE.Vector3; total: number; count: number; crit: boolean }>();
+  private hitTextClock = 0;
   private rings: RingWave[] = [];
   private timedObjects: TimedObject[] = [];
   private floatingTexts: FloatingTextItem[] = [];
@@ -86,7 +92,14 @@ export class VfxManager {
   }
 
   public clearAll(): void {
-    for (const p of this.particles) this.renderer.vfxGroup.remove(p.mesh);
+    for (const p of this.particles) {
+      p.mesh.removeFromParent();
+      this.particleMeshes.push(p.mesh);
+    }
+    this.burstBudget = 33;
+    this.boltBudget = 6;
+    this.hits.clear();
+    this.hitTextClock = 0;
     for (const r of this.rings) {
       this.renderer.vfxGroup.remove(r.mesh);
       r.mat.dispose();
@@ -111,15 +124,20 @@ export class VfxManager {
     size = 0.14,
     emissive = true
   ): void {
-    const actualCount = Math.max(1, Math.min(14, Math.round(count * this.particleMultiplier)));
+    const actualCount = Math.min(this.burstBudget, Math.max(1, Math.min(14, Math.round(count * this.particleMultiplier))));
+    if (!actualCount) return;
+    this.burstBudget -= actualCount;
     while (this.particles.length + actualCount > MAX_ACTIVE_PARTICLES && this.particles.length > 0) {
       const oldest = this.particles.shift()!;
-      this.renderer.vfxGroup.remove(oldest.mesh);
+      oldest.mesh.removeFromParent();
+      this.particleMeshes.push(oldest.mesh);
     }
 
     const mat = getCachedParticleMat(colorHex, emissive);
     for (let i = 0; i < actualCount; i++) {
-      const m = new THREE.Mesh(unitBoxGeo, mat);
+      const m = this.particleMeshes.pop() ?? new THREE.Mesh(unitBoxGeo, mat);
+      m.material = mat;
+      m.rotation.set(0, 0, 0);
       const s = size * (0.65 + Math.random() * 0.7);
       m.scale.set(s, s, s);
       m.position.set(
@@ -280,6 +298,8 @@ export class VfxManager {
   }
 
   public spawnLightningBolt(from: THREE.Vector3, to: THREE.Vector3, colorHex = 0x7df9ff): void {
+    if (this.boltBudget <= 0) return;
+    this.boltBudget--;
     const points: THREE.Vector3[] = [];
     const steps = 5;
     for (let i = 0; i <= steps; i++) {
@@ -353,6 +373,18 @@ export class VfxManager {
     this.spawnShockwave(pos, radius * 1.15, 0x8b5cf6, duration * 0.8, true);
   }
 
+  public recordDamage(targetId: number, pos: THREE.Vector3, damage: number, crit: boolean): void {
+    if (!this.showDamageNumbers) return;
+    const entry = this.hits.get(targetId);
+    if (entry) {
+      entry.total += damage;
+      entry.count++;
+      entry.crit ||= crit;
+    } else {
+      this.hits.set(targetId, { pos: pos.clone(), total: damage, count: 1, crit });
+    }
+  }
+
   public spawnDamageText(
     pos: THREE.Vector3,
     text: string,
@@ -383,11 +415,24 @@ export class VfxManager {
   }
 
   public update(dt: number): void {
+    this.burstBudget = 33;
+    this.boltBudget = 6;
+    this.hitTextClock += dt;
+    if (this.hitTextClock >= 0.09) {
+      this.hitTextClock = 0;
+      for (const hit of this.hits.values()) {
+        const amount = gameNumber(hit.total);
+        const text = hit.count > 1 ? amount + ' · ' + hit.count + '击' : (hit.crit ? '暴击 ' + amount + '!' : amount);
+        this.spawnDamageText(hit.pos, text, hit.crit ? 'crit' : 'normal');
+      }
+      this.hits.clear();
+    }
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life += dt;
       if (p.life >= p.maxLife) {
-        this.renderer.vfxGroup.remove(p.mesh);
+        p.mesh.removeFromParent();
+        this.particleMeshes.push(p.mesh);
         this.particles.splice(i, 1);
         continue;
       }

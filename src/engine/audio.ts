@@ -2,6 +2,10 @@ import { GameSettings, Rarity } from '../types';
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private readonly noiseBuffers = new Map<number, AudioBuffer>();
+  private lastExplosion = -Infinity;
+  private lastThunder = -Infinity;
+  private lastHit = -Infinity;
   private masterGain: GainNode | null = null;
   private ambientOsc1: OscillatorNode | null = null;
   private ambientOsc2: OscillatorNode | null = null;
@@ -139,10 +143,14 @@ export class SoundEngine {
 
     const now = ctx.currentTime;
     const sampleCount = Math.floor(ctx.sampleRate * duration);
-    const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < sampleCount; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sampleCount, 1.5);
+    let buf = this.noiseBuffers.get(sampleCount);
+    if (!buf) {
+      buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sampleCount, 1.5);
+      }
+      this.noiseBuffers.set(sampleCount, buf);
     }
 
     const src = ctx.createBufferSource();
@@ -183,6 +191,9 @@ export class SoundEngine {
   }
 
   public playExplosion(): void {
+    const now = performance.now();
+    if (now - this.lastExplosion < 74) return;
+    this.lastExplosion = now;
     this.noise(0.24, 0.18, 320);
     this.tone(140, 32, 0.26, 'sawtooth', 0.16);
   }
@@ -194,6 +205,9 @@ export class SoundEngine {
   }
 
   public playThunder(): void {
+    const now = performance.now();
+    if (now - this.lastThunder < 78) return;
+    this.lastThunder = now;
     this.noise(0.14, 0.14, 1800);
     this.tone(420, 95, 0.15, 'square', 0.08);
   }
@@ -204,6 +218,9 @@ export class SoundEngine {
   }
 
   public playHit(isCrit: boolean): void {
+    const now = performance.now();
+    if (now - this.lastHit < 42) return;
+    this.lastHit = now;
     if (isCrit) {
       this.tone(420, 120, 0.09, 'square', 0.09);
       this.noise(0.07, 0.1, 1500);
