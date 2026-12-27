@@ -71,6 +71,9 @@ const SHARED_CURRENCY_GEO = new THREE.BoxGeometry(0.24, 0.24, 0.24);
 const SHARED_BEAM_CYL_GEO = new THREE.CylinderGeometry(0.45, 1.0, 1.0, 8);
 const SHARED_DROP_RING_GEO = new THREE.RingGeometry(0.46, 0.72, 18);
 SHARED_DROP_RING_GEO.rotateX(-Math.PI / 2);
+const ENEMY_TELEGRAPH_RING_GEO = new THREE.RingGeometry(0.94, 1, 48);
+ENEMY_TELEGRAPH_RING_GEO.rotateX(-Math.PI / 2);
+const HERO_HAZARD_EDGE = 0.35;
 const SHARED_PRIMAL_OUTER_RING_GEO = new THREE.RingGeometry(0.82, 1.05, 20);
 SHARED_PRIMAL_OUTER_RING_GEO.rotateX(-Math.PI / 2);
 const SHARED_DROP_HALO_GEO = new THREE.CircleGeometry(1.15, 16);
@@ -104,6 +107,7 @@ for (const g of [
   SHARED_CURRENCY_GEO,
   SHARED_BEAM_CYL_GEO,
   SHARED_DROP_RING_GEO,
+  ENEMY_TELEGRAPH_RING_GEO,
   SHARED_PRIMAL_OUTER_RING_GEO,
   SHARED_DROP_HALO_GEO,
   SHARED_PROJ_SMALL_GEO,
@@ -5262,12 +5266,12 @@ export class CombatWorld {
   private spawnEnemyTelegraph(target: THREE.Vector3, radius: number, damage: number, breakBoss?: MonsterEntity): void {
     const color = breakBoss ? 0xffb555 : 0xff413d;
     const delay = breakBoss ? 1.6 : 1.15;
-    const ringMesh = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(color, 0.95));
+    const ringMesh = new THREE.Mesh(ENEMY_TELEGRAPH_RING_GEO, getDropBasicMat(color, 0.95));
     ringMesh.renderOrder = 20;
-    ringMesh.scale.setScalar(radius * 1.4);
+    ringMesh.scale.setScalar(radius + HERO_HAZARD_EDGE);
     ringMesh.position.set(target.x, 0.05, target.z);
 
-    const fillMesh = new THREE.Mesh(SHARED_DROP_HALO_GEO, getDropBasicMat(0xff1111, 0.28));
+    const fillMesh = new THREE.Mesh(SHARED_DROP_HALO_GEO, getDropBasicMat(color, 0.24));
     fillMesh.position.set(target.x, 0.04, target.z);
     fillMesh.renderOrder = 19;
     fillMesh.scale.setScalar(0.05);
@@ -5455,7 +5459,8 @@ export class CombatWorld {
 
       h.delay -= dt;
       const progress = Math.min(1, 1 - h.delay / h.maxDelay);
-      h.fillMesh.scale.setScalar(Math.max(0.05, progress * (h.radius / 1.15)));
+      const dangerRadius = h.radius + (h.fromPlayer ? 0 : HERO_HAZARD_EDGE);
+      h.fillMesh.scale.setScalar(Math.max(0.05, progress * (dangerRadius / 1.15)));
 
       if (h.delay <= 0) {
         this.renderer.vfxGroup.remove(h.ringMesh);
@@ -5473,7 +5478,7 @@ export class CombatWorld {
             }
           }
         } else {
-          if (this.heroPos.distanceTo(h.pos) <= h.radius + 0.35) {
+          if (this.heroPos.distanceTo(h.pos) <= dangerRadius) {
             this.damagePlayer(h.damage, h.pos);
           } else if (h.breakBoss && h.breakBoss.hp > 0 && this.monsters.includes(h.breakBoss)) {
             h.breakBoss.breakUntil = this.animClock + 5;
