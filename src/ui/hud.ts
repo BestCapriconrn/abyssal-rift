@@ -2162,13 +2162,18 @@ export class GameUI {
       btn.addEventListener('click', () => {
         const rid = btn.dataset.prefHex as RuneId;
         const rd = RUNE_DEFS[rid];
-        if (!rd || (this.world.activeRunes[rid] ?? 0) >= rd.maxStacks) return;
+        const cur = this.world.activeRunes[rid] ?? 0;
+        if (!rd || cur >= rd.maxStacks) return;
         const prefs = (this.world.save.settings.autoHexPrefs ??= []);
         const idx = prefs.indexOf(rid);
-        if (idx >= 0) prefs.splice(idx, 1);
-        else prefs.push(rid);
+        const nowSelected = idx < 0;
+        if (nowSelected) prefs.push(rid);
+        else prefs.splice(idx, 1);
         persistSaveData(this.world.save);
-        this.renderModal();
+        // Update button in-place so the modal & list NEVER jump back to the top!
+        btn.style.borderColor = nowSelected ? '#2eff7a' : 'rgba(182,142,84,0.38)';
+        btn.style.background = nowSelected ? 'rgba(22,78,52,0.75)' : 'rgba(18,20,28,0.88)';
+        btn.textContent = `${nowSelected ? '✓ ' : ''}${rd.icon} ${rd.name.split(' · ')[0]} (${cur}/${rd.maxStacks})`;
       });
     });
 
