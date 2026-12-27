@@ -5260,23 +5260,24 @@ export class CombatWorld {
 
       const dist = d.pos.distanceTo(this.heroPos);
       if (d.kind === 'gold' || d.kind === 'ore' || d.kind === 'globe' || d.kind === 'voucher') {
-        if (dist < 4.2 && d.pos.y <= 0.05) {
-          d.pos.lerp(this.heroPos, Math.min(1, dt * 12));
+        if (dist < 14.0 && d.pos.y <= 0.05) {
+          d.pos.lerp(this.heroPos, Math.min(1, dt * 11));
         }
-        if (dist < 0.9) {
+        if (dist < 0.95) {
           this.pickupDrop(d);
           continue;
         }
       } else if (d.kind === 'item' && d.item) {
         const willAutoSell = shouldAutoSellItem(d.item, this.save.settings);
-        if (
-          this.save.settings.autoPickupEquip &&
-          d.pos.y <= 0.02 &&
-          dist < 1.65 &&
-          (willAutoSell || this.hero.backpack.length < this.hero.maxBackpack)
-        ) {
-          this.pickupDrop(d);
-          continue;
+        const canCollect = willAutoSell || this.hero.backpack.length < this.hero.maxBackpack;
+        if (this.save.settings.autoPickupEquip && d.pos.y <= 0.04 && canCollect) {
+          if (dist < 18.0) {
+            d.pos.lerp(this.heroPos, Math.min(1, dt * 9.5));
+          }
+          if (dist < 1.35) {
+            this.pickupDrop(d);
+            continue;
+          }
         }
       }
     }
