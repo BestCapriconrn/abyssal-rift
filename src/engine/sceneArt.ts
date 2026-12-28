@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { voxelDistrict } from './voxelArt';
 import { BiomeId } from '../types';
 
 const surfaces = new WeakMap<THREE.Group, THREE.ShaderMaterial[]>();
@@ -142,6 +143,7 @@ function vegetation(world: THREE.Group) {
 
 export function addSceneArt(world:THREE.Group,biome:BiomeId,extent:number):{x:number;z:number;radius:number}[] {
   surfaces.set(world,[]);
+  voxelDistrict(world, biome, extent);
   if(biome==='camp'){
     makeBasin(world,-4.9,1.2,1.69,true);
     makeBasin(world,6.3,1.2,1.46,false);

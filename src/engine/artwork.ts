@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { voxelStep } from './voxelArt';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BiomeId, ClassId } from '../types';
@@ -192,6 +193,7 @@ async function dress(
 }
 
 export function animateArtwork(anchor: THREE.Object3D, dt: number, moving: boolean): void {
+  voxelStep(anchor, dt, moving);
   const state = motion.get(anchor);
   if (!state) return;
   if (state.walk && state.moving !== moving) {

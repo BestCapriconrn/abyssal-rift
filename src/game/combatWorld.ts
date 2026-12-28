@@ -3,7 +3,6 @@ import { gameNumber } from '../data/gameNumber';
 import {
   animateArtwork,
   buildHeroPhantomSnapshot,
-  decorateCamp,
   getHeroMuzzleWorldPos,
   playArtworkAttack,
   playArtworkClip,
@@ -1014,7 +1013,7 @@ export class CombatWorld {
     const isPrismatic = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
     const hasBanner = (this.activeRunes.archive_lol_spirit_banner ?? 0) > 0;
     const accent = isPrismatic ? 0xe879f9 : 0x6366f1;
-    const rig = createMonsterRig('cultist', true, accent);
+    const rig = createMonsterRig('cultist', true, accent, 'familiar');
     const baseScale = hasBanner ? 1.18 : 0.96;
     rig.root.scale.setScalar(baseScale);
 
@@ -1175,6 +1174,7 @@ export class CombatWorld {
 
   public enterCamp(): void {
     this.resetTrainingTest();
+    this.rainbowOrigin = null;
     this.clearStageEntities();
     this.archiveRun = [];
     this.archiveDraft = [];
@@ -1190,9 +1190,9 @@ export class CombatWorld {
     this.barrier = 0;
 
     this.obstacles = this.renderer.buildSandboxBoard('camp', this.halfExtent);
-    decorateCamp(this.renderer.worldGroup);
-    this.obstacles.push(...[[-13.4,-7.5,1.18],[0,-14.5,1.24],[13.4,-7.0,1.15],[-1.7,3.45,0.38]]
-      .map(([x,z,radius])=>({x,z,radius})));
+    for (const [x,z] of [[-12.3,-11.5],[-3.3,-14],[4.1,-14.4],[12.6,-12.2],[14.8,-4.8]]) {
+      for (const dx of [-1.35, 0, 1.35]) this.obstacles.push({x:x+dx, z, radius:1.32});
+    }
 
     this.heroPos.set(0, 0, 1.8);
     this.recomputeStats(true);
@@ -1314,7 +1314,7 @@ export class CombatWorld {
       mesh: talentNpc.root,
     });
 
-    const keeper = createCampNpcStation('talent',isLv50);
+    const keeper = createCampNpcStation('talent',isLv50,'keeper');
     keeper.root.position.set(4.6,0,4.8);
     this.campNpcs.push(keeper);
     this.addStation({id:'pet_keeper',title:'驯灵师 · 宠物',subtitle:'50级开启 · 激活与培养',mesh:keeper.root,pos:keeper.root.position.clone(),radius:2.1});
@@ -1355,7 +1355,7 @@ export class CombatWorld {
     });
 
     // 8. Training Dummy (Tests full permanent blessings + gear + overflow stats!)
-    const dummyRig = createMonsterRig('brute', false, 0xffaa33);
+    const dummyRig = createMonsterRig('brute', false, 0xffaa33, 'training');
     const court=new THREE.Group();
     const plinth=new THREE.Mesh(new THREE.CylinderGeometry(2.13,2.23,.13,12),new THREE.MeshStandardMaterial({color:0x69563d,roughness:.93}));
     plinth.position.y=.04;court.add(plinth);
@@ -1419,12 +1419,15 @@ export class CombatWorld {
     this.startExpedition('boss_raid', targetTier, continueFromPrevFloor);
   }
 
+  private rainbowOrigin: { mode: 'rift' | 'sanctum' | 'boss_raid'; nextFloor: number } | null = null;
+
   private startExpedition(
     targetMode: 'rift' | 'sanctum' | 'boss_raid',
     floor: number,
     continueFromPrevFloor: boolean, rainbow = false, archive = false
   ): void {
     this.clearStageEntities();
+    if (!rainbow) this.rainbowOrigin = null;
     if (!archive || !continueFromPrevFloor) this.archiveRun = [];
     this.archiveDraft = [];
     this.mode = targetMode;
@@ -1618,8 +1621,11 @@ export class CombatWorld {
       }
       this.sound.playDash();
       this.startSanctum(undefined, false);
-    } else if (id === 'rainbow_portal' && this.stations.some(st=>st.id===id)) {
-      this.startExpedition('boss_raid',this.riftFloor,true,true);
+    } else if (id === 'rainbow_portal' && this.bossDefeated && this.isDungeonMode &&
+               this.mode !== 'camp' && this.biome !== 'rainbow' && this.biome !== 'hex_archive' &&
+               this.stations.some(st => st.id === id)) {
+      this.rainbowOrigin = { mode: this.mode, nextFloor: this.riftFloor + 1 };
+      this.startExpedition('boss_raid', this.riftFloor, true, true);
 	} else if (id === 'hex_archive_portal' && this.mode === 'camp' && this.hero.level >= 50) {
       this.enterHexArchive();
     } else if (id === 'pet_keeper' && this.mode === 'camp') {
@@ -1643,7 +1649,13 @@ export class CombatWorld {
       this.sound.playLevelUp();
       this.triggerRuneDraft();
     } else if (id === 'next_floor') {
+      if (!this.bossDefeated) return;
       this.sound.playDash();
+      if (this.biome === 'rainbow') {
+        const origin = this.rainbowOrigin;
+        if (origin) this.startExpedition(origin.mode, origin.nextFloor, true);
+        return;
+      }
       if (this.biome === 'hex_archive') {
         if (this.bossDefeated && this.riftFloor < 10) this.startExpedition('rift',this.riftFloor+1,true,false,true);
         return;
@@ -1901,6 +1913,7 @@ export class CombatWorld {
     this.hp = Math.min(this.stats.maxHp, this.hp + heal);
     this.sound.playPotion();
     this.vfx.spawnBurst(this.heroPos, 0xff3355, 10, 2.8, 0.14);
+    this.vfx.playPixel('heal', this.heroPos, 1.9, 0.52);
     this.vfx.spawnDamageText(this.heroPos, `+${gameNumber(heal)}`, 'heal');
     this.callbacks.onStateChanged();
   }
@@ -2417,6 +2430,7 @@ export class CombatWorld {
           yaw: this.heroYaw,
         });
         this.vfx.spawnShockwave(spawnPos, 2.2, 0x818cf8, 0.28, true);
+        this.vfx.playPixel('summon', spawnPos, 2.15, 0.58);
         this.vfx.spawnDamageText(this.heroPos, `🔮 星灵仆从 (${this.familiars.length}/${maxCap})`, 'notice');
         this.sound.playArcane();
         return;
@@ -2792,6 +2806,7 @@ export class CombatWorld {
       const radius = 5.0 * (1 + (this.activeRunes.pierce_prism ?? 0) * 0.08);
       this.vfx.spawnShockwave(this.heroPos, radius, 0x4deeea, 0.42, true);
       this.vfx.spawnNovaPillars(this.heroPos, radius * 0.72, 0x7df9ff, 10);
+      this.vfx.playPixel('nova', this.heroPos, radius * 1.8, 0.62);
       this.vfx.spawnBurst(this.heroPos, 0x80f8ff, 14, 6.0, 0.18);
       for (const m of [...this.monsters]) {
         if (m.pos.distanceTo(this.heroPos) <= radius + m.radius) {
@@ -2815,6 +2830,7 @@ export class CombatWorld {
   }
 
   private fireKnifeNova(origin: THREE.Vector3, count: number, dmg: number, poison = false): void {
+    this.vfx.playPixel('slash', origin, 3.1, 0.36);
     this.vfx.spawnShockwave(origin, 3.0, 0x3be884, 0.25);
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
@@ -3405,6 +3421,7 @@ export class CombatWorld {
       if (cand === source || cand.hp <= 0) continue;
       if (cand.pos.distanceTo(prevPos) <= 5.5) {
         this.vfx.spawnLightningBolt(prevPos, cand.pos, 0x7df9ff);
+        if (hits === 0) this.vfx.playPixel('spark', cand.pos, 1.55, 0.3);
         this.damageMonster(cand, this.stats.atk * atkMult, 0, false);
         prevPos = cand.pos;
         hits++;
@@ -3563,6 +3580,7 @@ export class CombatWorld {
     const dropMult =
       (isBossRaid ? 4.5 : isSanctum ? 2.8 : diffCfg.dropRateMult) * (1 + this.stats.dropBonus / 100);
     if (this.biome === 'rainbow' && m.isBoss) {
+      this.vfx.playPixel('portal', m.pos, 2.4, 0.64);
       const luckBonus = (this.activeRunes.primal_omen ?? 0) * 2 + (this.hero.mastery?.luck ?? 0) * 0.2;
       this.spawnItemDrop(generateRainbowItem(this.hero.level, undefined, luckBonus), m.pos);
     } else if (isBossRaid) {
@@ -4142,7 +4160,7 @@ export class CombatWorld {
         ) * (isElite ? 1.45 : 1)
       );
 
-      const rig = createMonsterRig(arch, isElite, accent);
+      const rig = createMonsterRig(arch, isElite, accent, this.biome);
       rig.root.position.set(sx, 0, sz);
       this.renderer.dynamicGroup.add(rig.root);
 
@@ -4207,7 +4225,7 @@ export class CombatWorld {
         false,
         true
       );
-      const rig = createMonsterRig('boss', true, h.col);
+      const rig = createMonsterRig('boss', true, h.col, h.x < 0 ? 'fire' : 'void');
       rig.root.scale.setScalar(0.92);
       rig.root.position.copy(pos);
       this.renderer.dynamicGroup.add(rig.root);
@@ -4277,7 +4295,7 @@ export class CombatWorld {
     const archiveGuardian = archiveGuardians[archiveChapter];
     const bossCol = archiveGuardian?.color ??
       (this.biome === 'rainbow' ? 0x89e8ce : isBossRaid ? 0xff1e6e : isSanctum ? 0x00ff77 : 0xff4400);
-    const rig = this.biome === 'rainbow' ? createPrismRam() : createMonsterRig('boss', true, bossCol);
+    const rig = this.biome === 'rainbow' ? createPrismRam() : createMonsterRig('boss', true, bossCol, this.biome);
     if (archiveGuardian) rig.root.scale.setScalar(archiveGuardian.scale);
     else if (isBossRaid) rig.root.scale.setScalar(1.22);
     rig.root.position.copy(pos);
@@ -4353,16 +4371,13 @@ export class CombatWorld {
     }
     persistSaveData(this.save);
 
-    const nextCol =
-      this.mode === 'boss_raid' ? 0xff1e6e : this.mode === 'sanctum' ? 0x00ff66 : 0xff5500;
-    const nextTitle =
-      this.mode === 'boss_raid'
-        ? `☠️ 挑战第 ${this.riftFloor + 1} 阶魔神BOSS副本`
-        : this.mode === 'sanctum'
-          ? `🟢 深入第 ${this.riftFloor + 1} 层翡翠圣殿`
-          : `🔥 深入第 ${this.riftFloor + 1} 层裂隙`;
+    const nextMode = this.rainbowOrigin?.mode ?? this.mode;
+    const nextFloor = this.rainbowOrigin?.nextFloor ?? this.riftFloor + 1;
+    const nextCol = nextMode === 'boss_raid' ? 0xff1e6e : nextMode === 'sanctum' ? 0x00ff66 : 0xff5500;
+    const nextTitle = nextMode === 'boss_raid' ? `铁血讨伐 · 第 ${nextFloor} 阶` :
+      nextMode === 'sanctum' ? `翡翠圣殿 · 第 ${nextFloor} 层` : `深渊裂隙 · 第 ${nextFloor} 层`;
 
-    if (!archive || this.riftFloor < 10) {
+    if ((!archive || this.riftFloor < 10) && (!rainbow || this.rainbowOrigin)) {
       const nextPortal = createPortalMesh(nextCol);
       const pos = this.clampToArena(new THREE.Vector3(-2.6, 0, -2.5));
       nextPortal.position.copy(pos);
@@ -4376,7 +4391,7 @@ export class CombatWorld {
       });
     }
 
-    if (this.mode === 'boss_raid' && !rainbow) {
+    if (!archive && !rainbow && this.isDungeonMode) {
       this.hero.rainbowPity = (this.hero.rainbowPity ?? 0) + 1;
       const spawnedRainbow = this.hero.rainbowPity >= 4 || Math.random() < 0.25;
       if (spawnedRainbow) {
@@ -4392,6 +4407,7 @@ export class CombatWorld {
           mesh: portal,
           radius: 2,
         });
+        this.vfx.playPixel('portal', pos, 2.75, 0.85);
         this.callbacks.onToast('彩虹秘境已开启 · 在中央进入，讨伐彩虹魔羊！', 'legendary');
       }
       persistSaveData(this.save);
@@ -5390,7 +5406,9 @@ export class CombatWorld {
                 if (p.familiar) this.nextFamiliarImpactFx = this.animClock + 0.043;
                 this.sound.playExplosion();
                 this.vfx.spawnShockwave(p.pos, p.explosiveRadius, p.colorHex, 0.26, true);
-                this.vfx.spawnBurst(p.pos, p.colorHex, p.familiar ? 4 : 8, 5.0, 0.16);
+                if (!this.vfx.playPixel('blast', p.pos, p.explosiveRadius * 1.12, 0.32)) {
+                  this.vfx.spawnBurst(p.pos, p.colorHex, p.familiar ? 4 : 8, 5.0, 0.16);
+                }
               }
               for (const target of [...this.monsters]) {
                 if (target.hp > 0 && (target.pos.x - p.pos.x) ** 2 + (target.pos.z - p.pos.z) ** 2 <= (p.explosiveRadius + target.radius) ** 2) {
@@ -5480,7 +5498,9 @@ export class CombatWorld {
 
         this.sound.playExplosion();
         this.vfx.spawnShockwave(h.pos, h.radius, h.colorHex, 0.28, true);
-        this.vfx.spawnBurst(h.pos, h.colorHex, 10, 5.5, 0.18);
+        if (!this.vfx.playPixel(h.fromPlayer ? 'meteor' : 'slam', h.pos, h.radius * 1.35, 0.43)) {
+          this.vfx.spawnBurst(h.pos, h.colorHex, 10, 5.5, 0.18);
+        }
 
         if (h.fromPlayer) {
           for (const m of [...this.monsters]) {

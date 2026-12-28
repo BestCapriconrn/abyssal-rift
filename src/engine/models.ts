@@ -1,5 +1,5 @@
-import { forgeMonster, forgePet } from './forgedModels';
-import { coatFox, coatHero, coatMonster, dressStation } from './artwork';
+import { voxelCompanion, voxelEnemy, voxelGate, voxelPerson } from './voxelArt';
+import { disposeOwned } from './disposeOwned';
 import * as THREE from 'three';
 import { ClassId, Rarity } from '../types';
 import { RARITY_META } from '../data/items';
@@ -78,13 +78,6 @@ export function createHeroRig(classId: ClassId, weaponRarity: Rarity = 'common')
   auraRing.position.y = 0.03;
   root.add(auraRing);
 
-  // Boots / Legs
-  const leftLeg = box(0.22, 0.34, 0.24, 0x2a2421);
-  leftLeg.position.set(-0.15, 0.17, 0);
-  const rightLeg = box(0.22, 0.34, 0.24, 0x2a2421);
-  rightLeg.position.set(0.15, 0.17, 0);
-  body.add(leftLeg, rightLeg);
-
   // Torso & Head customized per class
   const rightArm = new THREE.Group();
   rightArm.position.set(0.38, 0.76, 0);
@@ -124,138 +117,14 @@ export function createHeroRig(classId: ClassId, weaponRarity: Rarity = 'common')
     emissiveIntensity: glowInt,
   });
 
-  if (classId === 'barbarian') {
-    // Broad plate & fur chest
-    const torso = box(0.6, 0.54, 0.38, 0x6b281e);
-    torso.position.y = 0.6;
-    const belt = box(0.64, 0.14, 0.42, 0xc89b3c);
-    belt.position.y = 0.4;
-    const cape = box(0.54, 0.62, 0.08, 0x8f1d1d);
-    cape.position.set(0, 0.58, -0.22);
-    cape.rotation.x = 0.16;
-
-    // Pauldrons
-    const pL = box(0.26, 0.24, 0.3, 0x575e6b);
-    pL.position.set(0, 0.06, 0);
-    leftArm.add(pL);
-    const pR = box(0.26, 0.24, 0.3, 0x575e6b);
-    pR.position.set(0, 0.06, 0);
-    rightArm.add(pR);
-
-    // Head + Horned Iron Helm
-    const head = box(0.38, 0.36, 0.36, 0xd8a886);
-    head.position.y = 1.05;
-    const helm = box(0.42, 0.22, 0.4, 0x484f5c);
-    helm.position.y = 1.16;
-    const hornL = box(0.1, 0.26, 0.1, 0xe8dfd1);
-    hornL.position.set(-0.24, 1.26, 0.04);
-    hornL.rotation.z = 0.45;
-    const hornR = box(0.1, 0.26, 0.1, 0xe8dfd1);
-    hornR.position.set(0.24, 1.26, 0.04);
-    hornR.rotation.z = -0.45;
-
-    body.add(torso, belt, cape, head, helm, hornL, hornR);
-
-    // Massive Double-Edged Battleaxe / Greatsword
-    const handle = box(0.09, 0.95, 0.09, 0x4f3321);
-    handle.position.set(0, -0.1, 0.36);
-    handle.rotation.x = Math.PI / 2.4;
-    const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.1), weaponGlowMat);
-    axeBlade.position.set(0, 0.16, 0.68);
-    axeBlade.rotation.x = Math.PI / 2.4;
-    axeBlade.castShadow = true;
-    weaponGroup.add(handle, axeBlade);
-    facet(leftArm, 0.17, 0.28, 0.24, 0xb99a64, 0, 0.10, 0);
-    facet(rightArm, 0.12, 0.21, 0.20, 0x626573, 0, 0.08, 0);
-    facet(body, 0.30, 0.36, 0.26, 0x55352f, 0, 0.33, 0);
-    facet(body, 0.16, 0.31, 0.19, 0xc6a583, 0, 0.89, -0.04);
-    const crest = facet(body, 0.03, 0.13, 0.38, 0xa54b36, 0, 1.43, -0.06, 4);
-    crest.scale.z = 1.8;
-  } else if (classId === 'sorcerer') {
-    // Arcane Robes
-    const robeLow = box(0.54, 0.42, 0.4, 0x1e3563);
-    robeLow.position.y = 0.36;
-    const torso = box(0.48, 0.48, 0.34, 0x264785);
-    torso.position.y = 0.66;
-    const trim = box(0.2, 0.68, 0.37, 0xd4af37);
-    trim.position.y = 0.54;
-
-    const head = box(0.35, 0.34, 0.35, 0xe3bba1);
-    head.position.y = 1.05;
-    const eyes = box(0.26, 0.07, 0.05, 0x66dbff, 0x4dc3ff, 1.4);
-    eyes.position.set(0, 1.06, 0.17);
-
-    // Wizard Hat Brim + Cone Stack
-    const brim = box(0.62, 0.08, 0.62, 0x192b52);
-    brim.position.y = 1.22;
-    const cone1 = box(0.38, 0.24, 0.38, 0x223c73);
-    cone1.position.y = 1.36;
-    const cone2 = box(0.22, 0.24, 0.22, 0x2b4d94);
-    cone2.position.set(0, 1.54, -0.05);
-    body.add(robeLow, torso, trim, head, eyes, brim, cone1, cone2);
-
-    // Left hand floating orb
-    const orb = box(0.18, 0.18, 0.18, 0x5ce1e6, 0x2d7ff9, 1.2);
-    orb.position.set(-0.06, -0.08, 0.28);
-    leftArm.add(orb);
-
-    // Elemental Crystal Staff
-    const shaft = box(0.08, 1.15, 0.08, 0x5c3c24);
-    shaft.position.set(0, 0.08, 0.26);
-    shaft.rotation.x = 0.25;
-    const crystal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.22), weaponGlowMat);
-    crystal.material = weaponGlowMat.clone();
-    (crystal.material as THREE.MeshStandardMaterial).emissive = new THREE.Color(
-      glowInt > 0 ? glowHex : 0x3b9eff
-    );
-    (crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = Math.max(0.9, glowInt);
-    crystal.position.set(0, 0.66, 0.4);
-    crystal.rotation.set(0.4, 0.7, 0.2);
-    weaponGroup.add(shaft, crystal);
-    facet(body, 0.22, 0.42, 0.55, 0x364867, 0, 0.35, 0, 8);
-    facet(body, 0.40, 0.43, 0.07, 0xd8b776, 0, 0.12, 0, 8);
-    facet(body, 0.17, 0.40, 0.20, 0x718897, 0, 0.86, 0);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 4, 8), weaponGlowMat);
-    halo.position.copy(crystal.position);
-    weaponGroup.add(halo);
+  voxelPerson(body, classId, [leftArm, rightArm], weaponGroup);
+  if (weaponRarity !== 'common') {
+    const gem = new THREE.Mesh(new THREE.BoxGeometry(.078,.11,.078),weaponGlowMat);
+    gem.position.set(classId === 'sorcerer' ? .16 : .02,classId === 'sorcerer' ? .58 : .26,.14);
+    weaponGroup.add(gem);
   } else {
-    // Rogue: Emerald/Dark Leather + Hood & Scarf
-    const torso = box(0.48, 0.5, 0.32, 0x1f2e28);
-    torso.position.y = 0.6;
-    const cloak = box(0.52, 0.62, 0.09, 0x15221d);
-    cloak.position.set(0, 0.56, -0.2);
-    cloak.rotation.x = 0.2;
-    const scarf = box(0.44, 0.12, 0.4, 0x229954);
-    scarf.position.y = 0.88;
-
-    const head = box(0.35, 0.34, 0.34, 0x232927);
-    head.position.y = 1.05;
-    const eyes = box(0.24, 0.07, 0.05, 0x4dff91, 0x2be376, 1.4);
-    eyes.position.set(0, 1.05, 0.16);
-    const hood = box(0.42, 0.38, 0.42, 0x182620);
-    hood.position.set(0, 1.09, -0.02);
-
-    body.add(torso, cloak, scarf, head, eyes, hood);
-
-    // Recurve Hunter Bow in hand
-    const bowArc = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.86, 0.12), weaponGlowMat);
-    bowArc.position.set(0.05, -0.04, 0.35);
-    const limbTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.22), weaponGlowMat);
-    limbTop.position.set(0.05, 0.36, 0.26);
-    const limbBot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.22), weaponGlowMat);
-    limbBot.position.set(0.05, -0.44, 0.26);
-    weaponGroup.add(bowArc, limbTop, limbBot);
-    eyes.position.z = 0.205;
-    facet(body, 0.22, 0.38, 0.30, 0x3f655b, -0.04, 0.80, -0.01);
-    const quiver = facet(body, 0.13, 0.09, 0.68, 0x875d3b, -0.18, 0.75, -0.23);
-    quiver.rotation.z = -0.35;
-    for (let i = 0; i < 3; i++) {
-      const arrow = facet(body, 0.048, 0.016, 0.29, 0xc2b691, -0.13 + i * 0.07, 1.14, -0.24);
-      arrow.rotation.z = -0.35;
-    }
+    weaponGlowMat.userData.shared = true;
   }
-
-  coatHero(body, weaponGroup, classId);
   return {
     root,
     body,
@@ -269,29 +138,13 @@ export function createHeroRig(classId: ClassId, weaponRarity: Rarity = 'common')
 
 export type MonsterArchetype = 'skeleton' | 'archer' | 'cultist' | 'brute' | 'boss';
 
-export function createMonsterRig(archetype:MonsterArchetype,elite:boolean,accent:number):MonsterRig {
-  const rig = forgeMonster(archetype,elite,accent);
-  coatMonster(rig, archetype, elite, accent);
-  return rig;
+export function createMonsterRig(archetype: MonsterArchetype, elite: boolean, accent: number, theme = 'crypt'): MonsterRig {
+  return voxelEnemy(archetype, elite, accent, theme);
 }
 
 export function createPortalMesh(colorHex = 0x8b46ff): THREE.Group {
   const g = new THREE.Group();
-  const base = box(1.9, 0.22, 1.3, 0x323846);
-  for(const side of [-1,1]) {
-    const collar=facet(g,0.17,0.27,0.19,0x91745d,side*0.78,1.88,0,6);
-    collar.rotation.y=Math.PI/6;
-    const rune=box(0.10,0.36,0.045,colorHex,colorHex,0.9);
-    rune.position.set(side*0.78,1.18,0.205);
-    g.add(rune);
-  }
-  base.position.y = 0.11;
-  const colL = box(0.36, 2.2, 0.36, 0x3e4556);
-  colL.position.set(-0.78, 1.2, 0);
-  const colR = box(0.36, 2.2, 0.36, 0x3e4556);
-  colR.position.set(0.78, 1.2, 0);
-  const arch = box(2.05, 0.38, 0.44, 0x4a5266);
-  arch.position.set(0, 2.35, 0);
+  g.add(voxelGate(colorHex));
 
   const vortexMat = new THREE.MeshStandardMaterial({
     color: colorHex,
@@ -313,7 +166,7 @@ export function createPortalMesh(colorHex = 0x8b46ff): THREE.Group {
   const light = new THREE.PointLight(colorHex, 3.2, 7.5);
   light.position.set(0, 1.3, 0.5);
 
-  g.add(base, colL, colR, arch, vortex, light);
+  g.add(vortex, light);
   return g;
 }
 
@@ -323,8 +176,13 @@ export function createBrazierMesh(fireHex: number): THREE.Group {
   stand.position.y = 0.31;
   const bowl = box(0.64, 0.22, 0.64, 0x3d424d);
   bowl.position.y = 0.68;
-  const flame = box(0.38, 0.46, 0.38, fireHex, fireHex, 1.8);
-  flame.position.y = 0.98;
+  const flame = new THREE.Group();
+  for (let i=0; i<3; i++) {
+    const core = box(.31-i*.075,.16,.30-i*.085,i===2?0xffe5ab:fireHex,fireHex,1.5);
+    core.position.set((i%2)*.035,i*.135,-i*.025);
+    flame.add(core);
+  }
+  flame.position.y = .84;
   flame.name = 'flame';
 
   const light = new THREE.PointLight(fireHex, 2.8, 9.5, 1.6);
@@ -351,7 +209,7 @@ export interface CampNpcRig {
 }
 
 /** Creates a bespoke 3D Voxel NPC + matching functional workstation prop for Sanctuary Camp */
-export function createCampNpcStation(role: CampNpcRole, unlocked = true): CampNpcRig {
+export function createCampNpcStation(role: CampNpcRole, unlocked = true, style: string = role): CampNpcRig {
   const root = new THREE.Group();
   const npcBody = new THREE.Group();
   const actionArm = new THREE.Group();
@@ -607,7 +465,9 @@ export function createCampNpcStation(role: CampNpcRole, unlocked = true): CampNp
     pennon.scale.z = 0.15;
     npcBody.add(standard);
   }
-  dressStation(npcBody,role);
+  for (const child of [...npcBody.children]) if (child !== actionArm) disposeOwned(child);
+  voxelPerson(npcBody, style, []);
+
   return {
     root,
     npcBody,
@@ -616,40 +476,23 @@ export function createCampNpcStation(role: CampNpcRole, unlocked = true): CampNp
   };
 }
 
-/** Low-poly quadruped companions use the animated Fox GLB with procedural fallback! */
-export function createSpiritFox(color:number):THREE.Group {
-  const fox = forgePet('fox',color);
-  coatFox(fox, color);
-  return fox;
+export function createSpiritFox(color: number): THREE.Group {
+  return voxelCompanion('fox', color);
 }
 
-export function createPrismRam():MonsterRig {
-  const root=new THREE.Group(),body=new THREE.Group(),weaponArm=new THREE.Group();
-  root.add(body); body.add(weaponArm);
-  const wool=new THREE.Mesh(new THREE.IcosahedronGeometry(.83,1),new THREE.MeshStandardMaterial({color:0x736494,flatShading:true,roughness:.68}));
-  wool.position.y=1.16;body.add(wool);
-  for(const x of [-.52,.52])for(const z of [-.31,.25]){
-    const plate=facet(body,.2,.33,.29,0xc89fe5,x,1.52,z,5);
-    plate.rotation.z=-x;
-  }
-  wool.scale.z=1.5;
-  for(const x of [-0.46,0.46]){
-    for(const z of [-0.58,0.58])facet(body,0.19,0.13,0.80,0x57496c,x,0.40,z);
-    const horn=new THREE.Mesh(new THREE.TorusGeometry(0.36,0.11,5,9,Math.PI*1.7),
-      new THREE.MeshStandardMaterial({color:x<0?0x6edccc:0xf4c475}));
-    horn.position.set(x,2.01,0.85);horn.rotation.y=x<0?-0.35:0.35;body.add(horn);
-  }
-  const head=box(0.65,0.68,0.65,0x655174);head.position.set(0,1.75,0.9);body.add(head);
-  for(const x of [-0.19,0.19]){const eye=box(0.12,0.09,0.06,0xffe89b,0xffce76,1);eye.position.set(x,1.82,1.24);body.add(eye);}
-  const colors=[0xef7791,0xf5be71,0xa4dca0,0x88d6f0,0xb59cf0];
-  colors.forEach((c,i)=>facet(body,0,0.19,0.44,c,0,1.81,-0.74+i*0.29,4));
-  const mats:THREE.MeshStandardMaterial[]=[];
-  body.traverse(o=>{if(o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial)mats.push(o.material);});
-  return {root,body,weaponArm,mats};
+export function createPrismRam(): MonsterRig {
+  const root = new THREE.Group(), body = voxelCompanion('ram', 0x8567a0), weaponArm = new THREE.Group();
+  root.add(body);
+  body.add(weaponArm);
+  const mats: THREE.MeshStandardMaterial[] = [];
+  body.traverse(object => {
+    if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial) mats.push(object.material);
+  });
+  return { root, body, weaponArm, mats };
 }
 
-export function createMythicPet(dragon:boolean,color:number):THREE.Group {
-  return forgePet(dragon?'dragon':'chimera',color);
+export function createMythicPet(dragon: boolean, color: number): THREE.Group {
+  return voxelCompanion(dragon ? 'dragon' : 'chimera', color);
 }
 
 export function createArchiveWings(kind:number, rainbow:boolean, wings:boolean):THREE.Group {

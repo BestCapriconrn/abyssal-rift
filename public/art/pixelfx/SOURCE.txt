@@ -1,0 +1,13 @@
+PixelFX (https://github.com/patch-gg/pixelfx)
+Source revision: 5294518ce7c72e48b6100a744596e0acf57f2826
+Baked transparently with the upstream renderer and packed for Three.js.
+nova.png: ice/frost-nova
+slash.png: melee/sword-slash
+blast.png: explosions/small-explosion
+summon.png: spawn/summon-rise
+meteor.png: fire/meteor
+slam.png: impacts/ground-slam
+portal.png: arcane/portal
+heal.png: holy/heal
+spark.png: lightning/zap-hit
+shadow.png: shadow/shadow-flames

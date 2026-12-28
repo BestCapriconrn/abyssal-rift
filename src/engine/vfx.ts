@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PixelEffects, type PixelEffect } from './pixelEffects';
 import { gameNumber } from '../data/gameNumber';
 import { DioramaRenderer } from './dioramaRenderer';
 
@@ -73,6 +74,7 @@ function getCachedParticleMat(colorHex: number, emissive: boolean): THREE.MeshSt
 
 export class VfxManager {
   private renderer: DioramaRenderer;
+  private readonly pixel: PixelEffects;
   private floatingLayer: HTMLElement;
   private particles: Particle3D[] = [];
   private readonly particleMeshes: THREE.Mesh[] = [];
@@ -89,9 +91,15 @@ export class VfxManager {
   constructor(renderer: DioramaRenderer, floatingLayer: HTMLElement) {
     this.renderer = renderer;
     this.floatingLayer = floatingLayer;
+    this.pixel = new PixelEffects(renderer.vfxGroup);
+  }
+
+  public playPixel(effect: PixelEffect, pos: THREE.Vector3, size: number, duration: number, rotation = 0): boolean {
+    return this.pixel.play(effect, pos, size, duration, Math.ceil(12 * this.particleMultiplier), rotation);
   }
 
   public clearAll(): void {
+    this.pixel.clear();
     for (const p of this.particles) {
       p.mesh.removeFromParent();
       this.particleMeshes.push(p.mesh);
@@ -196,6 +204,7 @@ export class VfxManager {
   }
 
   public spawnSlashArc(pos: THREE.Vector3, yaw: number, radius: number, colorHex: number): void {
+    this.playPixel('slash', pos, radius * 1.5, 0.22, Math.sin(yaw) < 0 ? Math.PI : 0);
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
       transparent: true,
@@ -253,6 +262,7 @@ export class VfxManager {
 
   /** Spinning dual tilted whirlwind blade rings for Barbarian RMB */
   public spawnWhirlwindRings(pos: THREE.Vector3, radius: number, colorHex: number): void {
+    this.playPixel('slash', pos, radius * 1.35, 0.25);
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
       transparent: true,
@@ -340,6 +350,7 @@ export class VfxManager {
   }
 
   public spawnBlackHoleSingularity(pos: THREE.Vector3, radius = 2.2, duration = 0.48): void {
+    this.playPixel('shadow', pos, radius * 1.6, duration);
     const g = new THREE.Group();
     g.position.set(pos.x, 0.42, pos.z);
 
@@ -415,6 +426,7 @@ export class VfxManager {
   }
 
   public update(dt: number): void {
+    this.pixel.update(dt);
     this.burstBudget = 33;
     this.boltBudget = 6;
     this.hitTextClock += dt;

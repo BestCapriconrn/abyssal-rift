@@ -1,5 +1,5 @@
 import { addSceneArt } from './sceneArt';
-import { decoratePerimeterAndProps } from './artwork';
+import { voxelObstacle } from './voxelArt';
 import { disposeOwned } from './disposeOwned';
 import { WorldFog } from './worldFog';
 import * as THREE from 'three';
@@ -237,8 +237,9 @@ export class DioramaRenderer {
         const index = bucket.count++;
         bucket.inst.setMatrixAt(index, dummy.matrix);
         if (biome === 'camp') {
-          const road = Math.abs(gx) <= 1 || (Math.abs(gz) <= 1 && Math.abs(gx) < 12) || (Math.abs(gz+7)<=1 && Math.abs(gx)<11);
-          const color = road ? 0xffd4a1 : isBorder ? 0x97b7a6 : (hash % 2 ? 0xb4ccb4 : 0x9fbca8);
+          const road = Math.abs(gx) <= 1 || (Math.abs(gx) <= 4 && Math.abs(gz) <= 5) ||
+            (Math.abs(gz) <= 1 && Math.abs(gx) < 12) || (Math.abs(gz + 7) <= 1 && Math.abs(gx) < 11);
+          const color = road ? 0xffedcc : isBorder ? 0xa9a684 : (hash % 2 ? 0xc7b994 : 0xbeb28d);
           bucket.inst.setColorAt(index,new THREE.Color(color));
         } else if (hash%4 === 0) {
           bucket.inst.setColorAt(index,new THREE.Color(0xb1babf));
@@ -365,7 +366,12 @@ export class DioramaRenderer {
       }
     }
 
-    decoratePerimeterAndProps(this.worldGroup, biome, halfExtent, obstacles);
+    for (const obstacle of obstacles) {
+      const mesh = obstacle.mesh;
+      if (!(mesh instanceof THREE.Group)) continue;
+      for (const child of [...mesh.children]) disposeOwned(child);
+      mesh.add(voxelObstacle(!!obstacle.destructible, biome, Math.abs(Math.round(obstacle.x + obstacle.z)) % 2 === 0));
+    }
     return obstacles;
   }
 

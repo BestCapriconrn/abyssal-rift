@@ -28,8 +28,8 @@ export const BIOME_PALETTES: Record<BiomeId, BiomePalette> = {
     fogHex: 0x466673,
     ambientHex: 0xa8c8be,
     dirLightHex: 0xffdfac,
-    tileBase: ['#6d8072', '#607568', '#788878'],
-    tileAccent: '#3e4656',
+    tileBase: ['#a2917d', '#978774', '#b09d86'],
+    tileAccent: '#766856',
     cliffTop: '#242832',
     cliffMid: '#181b22',
     cliffDeep: '#0f1117',
@@ -153,7 +153,7 @@ export function makeTileTexture(biome: BiomeId, variant = 0): THREE.CanvasTextur
   ctx.fillRect(0, 0, 16, 16);
 
   // Pixel stone border mortar
-  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.fillStyle = biome === 'camp' ? 'rgba(60,44,36,0.19)' : 'rgba(0,0,0,0.34)';
   ctx.fillRect(0, 0, 16, 1);
   ctx.fillRect(0, 0, 1, 16);
   if (variant % 2 === 0) {
