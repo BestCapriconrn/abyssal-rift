@@ -1,16 +1,6 @@
 import * as THREE from 'three';
 import { BiomeId } from '../types';
 
-const mistTints: Record<BiomeId, number> = {
-  camp: 0x809eb5,
-  crypt: 0x587d79,
-  sanctum: 0x8f566a,
-  forge: 0x9e6c51,
-  emerald_sanctum: 0x538d72,
-  hex_archive: 0x6e89b5,
-  rainbow: 0x9a97c4,
-  boss_throne: 0x8f607f,
-};
 
 function createNoise(): THREE.DataTexture {
   const size = 128;
@@ -61,7 +51,7 @@ export class WorldFog extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateri
       uniforms: {
         noiseMap: { value: createNoise() },
         voidColor: { value: new THREE.Color(0x07090e) },
-        tint: { value: new THREE.Color(mistTints.camp) },
+        tint: { value: new THREE.Color(0xd8e4ee) },
         time: { value: 0 },
         edge: { value: 16.5 },
       },
@@ -103,9 +93,9 @@ export class WorldFog extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateri
     this.position.y = -4.2;
   }
 
-  public setBiome(biome: BiomeId, halfExtent: number, background: number): void {
-    this.material.uniforms.tint.value.setHex(mistTints[biome]);
-    this.material.uniforms.voidColor.value.setHex(background).multiplyScalar(0.45);
+  public setBiome(halfExtent: number, color: THREE.Color): void {
+    this.material.uniforms.tint.value.copy(color);
+    this.material.uniforms.voidColor.value.copy(color).multiplyScalar(.27);
     this.material.uniforms.edge.value = halfExtent + 0.5;
   }
 

@@ -58,7 +58,7 @@
  background:radial-gradient(ellipse,#49787f37,transparent 70%);border-bottom:1px solid #897456;}
 
 .modal-header {
-  background:linear-gradient(90deg,#0b0f15a6,#0b0f1550,#0b0f15a6),url('/art/gothic-frame.png') center / 100% 100%;
+  background:linear-gradient(90deg,#0b0f15a6,#0b0f1550,#0b0f15a6),url('/art/ui/frames/ui-plaque-top.png') center / 100% 100%;
   padding:22px 46px;min-height:48px;
 }
 .modal-title {color:#f6e1bc;text-shadow:0 2px 3px #000;}
@@ -66,7 +66,7 @@
 .item-cell.illustrated-item,.wing-slot {
   --x:0%;--y:0%;
   background-color:#0a0e15;
-  background-image:url('/art/relic-atlas.png');
+  background-image:url('/art/ui/relic-atlas-v2.png');
   background-size:300% 300%;
   background-position:var(--x) var(--y);
   background-repeat:no-repeat;
@@ -88,5 +88,5 @@
 .archive-card.tier-ancient {border:2px solid transparent;background:linear-gradient(#20222c,#161824) padding-box,linear-gradient(125deg,#f1b783,#89bdde,#d5a0e2) border-box;}
 .archive-reroll {margin-top:9px;}
 
-.wing-quick {background:#181928 url('/art/relic-atlas.png') 0% 100% / 300% 300%;color:#e4d7f6;text-shadow:0 1px 2px #000;}
+.wing-quick {background:#181928 url('/art/ui/relic-atlas-v2.png') 0% 100% / 300% 300%;color:#e4d7f6;text-shadow:0 1px 2px #000;}
 .illustrated-item .cell-icon,.illustrated-item .item-icon,.illustrated-item .cell-main-icon {visibility:hidden;}

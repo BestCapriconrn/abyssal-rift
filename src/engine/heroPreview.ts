@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HeroProfile } from '../types';
 import { createArchiveWings, createHeroRig, createSetRegalia } from './models';
-import { animateArtwork, syncHeroBoneSockets } from './artwork';
+import { animateArtwork } from './artwork';
 import { disposeOwned } from './disposeOwned';
 
 export interface HeroPreviewController {
@@ -110,7 +110,6 @@ export function mountHero3DPreview(hero: HeroProfile, width = 228, height = 232)
   if (hero.wing || (topSet?.[0] === 'prism_set' && topSet[1] >= 4)) {
     rig.body.add(createArchiveWings(hero.wing?.kind ?? 0, topSet?.[0] === 'prism_set', Boolean(hero.wing)));
   }
-  syncHeroBoneSockets(rig.body);
   // Hero faces straight at the viewer (0 rad = front-facing)
   rig.root.rotation.y = 0;
   scene.add(rig.root);

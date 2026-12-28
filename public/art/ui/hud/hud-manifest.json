@@ -1,0 +1,32 @@
+{
+  "hud-bar-full.png": {
+    "w": 1275,
+    "h": 316,
+    "role": "Complete bottom HUD composite reference"
+  },
+  "ui-orb-frame-bagua.png": {
+    "w": 263,
+    "h": 263,
+    "role": "Hollow bronze Bagua outer orb frame"
+  },
+  "ui-orb-hp-liquid.png": {
+    "w": 190,
+    "h": 189,
+    "role": "Vermilion red HP elixir liquid orb"
+  },
+  "ui-orb-mp-liquid.png": {
+    "w": 191,
+    "h": 189,
+    "role": "Indigo blue MP elixir liquid orb"
+  },
+  "ui-slot-wood.png": {
+    "w": 150,
+    "h": 151,
+    "role": "Carved sandalwood skill slot frame"
+  },
+  "ui-hotbar-scroll.png": {
+    "w": 333,
+    "h": 146,
+    "role": "Horizontal bamboo scroll quick-equip bar"
+  }
+}

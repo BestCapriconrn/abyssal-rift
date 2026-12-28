@@ -1,154 +1,18 @@
 import * as THREE from 'three';
+import { addEasternCamp } from './campArt';
 import { voxelDistrict } from './voxelArt';
 import { BiomeId } from '../types';
 
-const surfaces = new WeakMap<THREE.Group, THREE.ShaderMaterial[]>();
-
 export function animateScenery(world: THREE.Group, seconds: number): void {
-  for (const water of surfaces.get(world) ?? []) water.uniforms.uTime.value = seconds;
-  for (const feature of world.children) {
-    if(feature.name==='garden-sparks'){
-      const motes=feature as THREE.Points;
-      motes.position.y=Math.sin(seconds*.85)*.21;
-      motes.rotation.y=Math.sin(seconds*.21)*.032;
-    }
-    if (feature.name === 'fountain-spray') {
-      const spray = feature as THREE.Points;
-      const position = spray.geometry.getAttribute('position');
-      for (let i = 0; i < position.count; i++){
-        const t = (seconds * 0.83 + i * 0.127) % 1;
-        const theta = i * 2.399;
-        position.setXYZ(i, Math.cos(theta)*t*0.80, 0.31+2.75*t*(1-t), Math.sin(theta)*t*0.80);
-      }
-      position.needsUpdate = true;
-    }
+  const motes = world.getObjectByName('garden-sparks');
+  if (motes) {
+    motes.position.y = Math.sin(seconds * .85) * .21;
+    motes.rotation.y = Math.sin(seconds * .21) * .032;
   }
-}
-
-function makeBasin(world: THREE.Group, x: number, z: number, radius: number, fountain: boolean) {
-  const pond = new THREE.Group();
-  pond.position.set(x,0,z);
-  world.add(pond);
-  const stone = new THREE.MeshStandardMaterial({ color: 0x4e605c, metalness:0.15, roughness:0.85 });
-  const upper = new THREE.MeshStandardMaterial({ color: 0x83938a, roughness:0.75 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(radius+0.27,radius+0.40,0.20,12),stone);
-  base.position.y=0.06;
-  base.receiveShadow=true;
-  pond.add(base);
-  for (let i=0;i<12;i++){
-    const angle=i*Math.PI/6;
-    const rim=new THREE.Mesh(new THREE.BoxGeometry(radius*0.56,0.30,0.29),i%3===0?upper:stone);
-    rim.rotation.y=-angle;
-    rim.position.set(Math.sin(angle)*(radius+0.07),0.20,Math.cos(angle)*(radius+0.07));
-    rim.castShadow=true;
-    pond.add(rim);
-  }
-  const material=new THREE.ShaderMaterial({
-    uniforms:{uTime:{value:0},uRadius:{value:radius}},
-    vertexShader:`varying vec2 uvWater;
-    void main(){uvWater = uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 uvWater;
-    uniform float uTime;
-    uniform float uRadius;
-    void main(){
-      vec2 p=(uvWater-.5)*2.;
-      float d=length(p);
-      float a=sin(p.x*23.+p.y*14.+uTime*2.7);
-      float b=sin(p.y*30.-p.x*11.-uTime*2.2);
-      float rings=sin(d*(uRadius*17.)-uTime*6.)*.5+.5;
-      float web=pow(clamp(a*.37+b*.36+rings*.4,0.,1.),3.);
-      vec3 base=mix(vec3(.025,.16,.19),vec3(.08,.39,.41),smoothstep(.25,1.,d));
-      base+=vec3(.17,.59,.61)*web;
-      base+=vec3(.05,.17,.18)*smoothstep(.91,1.,d);
-      gl_FragColor = vec4(base,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-  });
-  const water=new THREE.Mesh(new THREE.CircleGeometry(radius,48),material);
-  water.rotation.x=-Math.PI/2;
-  water.position.y=0.23;
-  pond.add(water);
-  surfaces.get(world)?.push(material);
-  if (!fountain) return;
-  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.37,0.50,8),stone);
-  plinth.position.y=0.4;
-  pond.add(plinth);
-  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.19,0.16,12),upper);
-  bowl.position.y=0.66;
-  pond.add(bowl);
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(36*3),3));
-  const spray=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xb7efff,size:0.068,transparent:true,opacity:0.86,depthWrite:false}));
-  spray.position.set(x,0.34,z);
-  spray.name='fountain-spray';
-  spray.frustumCulled=false;
-  world.add(spray);
-}
-
-function gardenFurniture(world: THREE.Group) {
-  const stone = new THREE.MeshStandardMaterial({color:0x655f53,roughness:0.86});
-  const wood = new THREE.MeshStandardMaterial({color:0x59412e,roughness:0.95});
-  const metal = new THREE.MeshStandardMaterial({color:0x665744,metalness:0.49,roughness:0.51});
-  const lamp = new THREE.MeshStandardMaterial({color:0xffc483,emissive:0xef8b42,emissiveIntensity:0.77});
-  for (const [x,z,yaw] of [[-4.6,3.6,0.04],[6.7,3.2,0.15],[-11,-1.5,Math.PI/2],[11.6,3.2,-Math.PI/2]]){
-    const anchor = new THREE.Group();
-    anchor.position.set(x,0,z);anchor.rotation.y=yaw;
-    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.04,0.13,0.35),wood);
-    const back=new THREE.Mesh(new THREE.BoxGeometry(1.04,0.20,0.07),wood);
-    seat.position.y=0.28;back.position.set(0,0.45,-0.13);
-    const legs=[-0.40,0.40].map(offset=>{
-      const leg=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.27,0.36),stone);
-      leg.position.set(offset,0.135,0);return leg;
-    });
-    anchor.add(seat,back,...legs);
-    world.add(anchor);
-  }
-  for(const x of [-2.2,2.2])for(const z of [-8.7,7.1]){
-    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.048,0.09,1.35,6),metal);
-    const light=new THREE.Mesh(new THREE.OctahedronGeometry(0.15),lamp);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(0.19,0.16,6),metal);
-    post.position.set(x,0.66,z);light.position.set(x,1.37,z);cap.position.set(x,1.56,z);
-    world.add(post,light,cap);
-  }
-}
-
-function vegetation(world: THREE.Group) {
-  const beds=[[-6,4.5],[5.5,5.0],[-12,8.8],[12,8.9],[-9.5,-9.8],[6.8,-11.0]];
-  const geo=new THREE.IcosahedronGeometry(1,0);
-  const shrubs=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),beds.length*17);
-  const dummy=new THREE.Object3D();
-  const colors=[0x294e36,0x456847,0x668355,0x8c9963,0xb2a17c,0xa66e72].map(color=>new THREE.Color(color));
-  let index=0;
-  for(const [x,z] of beds){
-    const mound=new THREE.Mesh(new THREE.CylinderGeometry(1.06,1.18,0.15,10),new THREE.MeshStandardMaterial({color:0x3e392d,roughness:1}));
-    mound.position.set(x,0.025,z);
-    world.add(mound);
-    for(let i=0;i<17;i++){
-      const angle=i*2.399;
-      const radius=0.11+Math.sqrt(i/17)*0.88;
-      const height=i%3===0?0.48:0.24;
-      dummy.position.set(x+Math.cos(angle)*radius,height*0.5,z+Math.sin(angle)*radius);
-      dummy.scale.set(0.16+(i%4)*0.055,height,0.23);
-      dummy.rotation.y=angle;dummy.updateMatrix();
-      shrubs.setMatrixAt(index,dummy.matrix);
-      shrubs.setColorAt(index,colors[i%colors.length]);
-      index++;
-    }
-  }
-  shrubs.castShadow=true;
-  shrubs.receiveShadow=true;
-  world.add(shrubs);
 }
 
 export function addSceneArt(world:THREE.Group,biome:BiomeId,extent:number):{x:number;z:number;radius:number}[] {
-  surfaces.set(world,[]);
-  voxelDistrict(world, biome, extent);
-  if(biome==='camp'){
-    makeBasin(world,-4.9,1.2,1.69,true);
-    makeBasin(world,6.3,1.2,1.46,false);
-    vegetation(world);
-    gardenFurniture(world);
+  if (biome === 'camp') {
     const motes = new THREE.BufferGeometry();
     const points:number[]=[];
     for(let i=0;i<66;i++){
@@ -160,23 +24,9 @@ export function addSceneArt(world:THREE.Group,biome:BiomeId,extent:number):{x:nu
     const lights = new THREE.Points(motes,new THREE.PointsMaterial({color:0xffd398,size:.088,opacity:.84,transparent:true,depthWrite:false}));
     lights.name='garden-sparks';
     world.add(lights);
-    const willowStone=new THREE.MeshStandardMaterial({color:0x675b46,roughness:.9});
-    const willowLeaves=new THREE.MeshStandardMaterial({color:0x80b686,roughness:.83,flatShading:true});
-    for(const [x,z] of [[8.7,7.4],[-14.0,5.6],[-4.8,-6.9],[7.7,-4.2]]){
-      const tree=new THREE.Group();
-      tree.position.set(x,0,z);
-      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.2,1.55,6),willowStone);
-      trunk.position.y=.78;tree.add(trunk);
-      for(let i=0;i<7;i++){
-        const a=i*2.399;
-        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.50+(i%3)*.09,1),willowLeaves);
-        crown.position.set(Math.cos(a)*.48,1.55+(i%4)*.22,Math.sin(a)*.44);
-        crown.scale.set(1.17,.75,1);crown.castShadow=true;tree.add(crown);
-      }
-      world.add(tree);
-    }
-    return [{x:-4.9,z:1.2,radius:1.86},{x:6.3,z:1.2,radius:1.6}];
+    return addEasternCamp(world, extent);
   }
+  voxelDistrict(world, biome, extent);
   const palette:Record<Exclude<BiomeId,'camp'>,[number,number]> = {
     crypt:[0x4c5453,0x7bb8bf],sanctum:[0x6c4149,0xcd7484],forge:[0x684338,0xff8d41],
     emerald_sanctum:[0x475f54,0x88d0a3],boss_throne:[0x6d525c,0xde8396],

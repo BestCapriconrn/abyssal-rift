@@ -1,3 +1,4 @@
+import { heroPortrait, skillArtStyle } from './easternArt';
 import { SPECIALIZATIONS } from '../data/specializations';
 import { isArchiveRune } from '../data/runes';
 import { gameNumber } from '../data/gameNumber';
@@ -464,7 +465,7 @@ export class GameUI {
         const cDef = CLASS_DEFS[cid];
         const active = save.activeClass === cid ? 'active' : '';
         return `<button class="cls-btn ${active}" data-role="${cid}" data-switch-cls="${cid}">
-          <img class="class-icon" src="/art/${cid}.webp" alt="">
+          <img class="class-icon" src="${heroPortrait[cid]}" alt="">
           <span>${cDef.name} Lv.${h.level}</span>
         </button>`;
       })
@@ -867,13 +868,12 @@ export class GameUI {
       this.openModal('talents');
     });
 
-    const entries: { id: SkillSlotId; def: typeof cDef.skills.basic; colPct: string }[] = [
-      { id: 'basic', def: cDef.skills.basic, colPct: '0%' },
-      { id: 'core', def: cDef.skills.core, colPct: '33.333%' },
-      { id: 'dash', def: cDef.skills.dash, colPct: '66.667%' },
-      { id: 'ultimate', def: cDef.skills.ultimate, colPct: '100%' },
+    const entries: { id: SkillSlotId; def: typeof cDef.skills.basic }[] = [
+      { id: 'basic', def: cDef.skills.basic },
+      { id: 'core', def: cDef.skills.core },
+      { id: 'dash', def: cDef.skills.dash },
+      { id: 'ultimate', def: cDef.skills.ultimate },
     ];
-    const rowPct = hero.classId === 'barbarian' ? '0%' : hero.classId === 'sorcerer' ? '50%' : '100%';
 
     this.skillBarEl.innerHTML = '';
     const runeHeading = this.root.querySelector('.citadel-runes summary');
@@ -896,7 +896,7 @@ export class GameUI {
           : ent.def.name;
       slot.title = `【${skillName}】(${ent.def.keyLabel})\n${specActive ? specialization.desc : ent.def.desc}\n\n💡 点击右上「自动」按钮或右键点击此技能格，可独立开关该技能自动释放！`;
       slot.innerHTML = `
-        <span class="skill-art-bg" style="--sx:${ent.colPct};--sy:${rowPct};" aria-hidden="true"></span>
+        <span class="skill-art-bg" style="${skillArtStyle(hero.classId, ent.id, ent.id === 'core' && Boolean(hero.talents.sorc_key_familiars), specActive)}" aria-hidden="true"></span>
         <span class="skill-key">${ent.def.keyLabel}</span>
         <button type="button" class="skill-auto-toggle ${isAuto ? 'active' : ''}" data-auto-skill="${ent.id}" title="独立开启/关闭【${skillName}】自动释放">
           ${isAuto ? '✦自动' : '⚙自动'}
@@ -1464,26 +1464,12 @@ export class GameUI {
 
     card.querySelector('#modal-close')?.addEventListener('click', () => this.closeModal());
 
-    // Mount high-detail looping Google Flow dark-fantasy hero portrait video
     const heroMount = card.querySelector('#inv-hero-3d-mount');
     if (heroMount) {
-      const showcase = document.createElement('div');
-      showcase.className = 'hero-3d-showcase hero-video-showcase';
-      const video = document.createElement('video');
-      video.className = 'hero-portrait-video';
-      video.src = `/art/hero-${hero.classId}.mp4`;
-      video.poster = `/art/${hero.classId}.webp`;
-      video.autoplay = true;
-      video.loop = true;
-      video.muted = true;
-      video.playsInline = true;
-      video.preload = 'auto';
-      const caption = document.createElement('div');
-      caption.className = 'hero-3d-caption';
-      caption.innerHTML = `<strong>${cDef.name}</strong><small>${cDef.title}</small>`;
-      showcase.append(video, caption);
-      heroMount.appendChild(showcase);
-      video.play().catch(() => {});
+      heroMount.innerHTML = `<figure class="hero-3d-showcase hero-portrait-showcase">
+        <img class="hero-portrait-art" src="${heroPortrait[hero.classId]}" alt="">
+        <figcaption class="hero-3d-caption"><strong>${cDef.name}</strong><small>${cDef.title}</small></figcaption>
+      </figure>`;
     }
 
     // Stackable Shelf Interactions
@@ -2592,13 +2578,13 @@ export class GameUI {
             <div class="settings-sec-title">🖥️ 2.5D 画质与像素渲染设置</div>
 
             <div class="setting-row">
-              <div class="setting-label"><span>沙盘像素精度</span><span>当前: ${s.pixelSize}x</span></div>
+              <div class="setting-label"><span>渲染分辨率</span><span>当前: ${[100,90,80,65][s.pixelSize - 1]}%</span></div>
               <div class="seg-group">
                 ${([1, 2, 3, 4] as const)
                   .map(
                     (px) =>
                       `<button class="seg-btn ${s.pixelSize === px ? 'active' : ''}" data-set-px="${px}">
-                        ${px === 1 ? '1x 超清' : px === 2 ? '2x 细腻' : px === 3 ? '3x 经典' : '4x 复古'}
+                        ${px === 1 ? '100%' : px === 2 ? '90%' : px === 3 ? '80%' : '65%'}
                       </button>`
                   )
                   .join('')}
@@ -2609,17 +2595,17 @@ export class GameUI {
               <div class="setting-label"><span>动态光源与阴影质量</span></div>
               <div class="seg-group">
                 <button class="seg-btn ${s.shadowQuality === 'high' ? 'active' : ''}" data-set-shadow="high">高精度阴影</button>
-                <button class="seg-btn ${s.shadowQuality === 'medium' ? 'active' : ''}" data-set-shadow="medium">标准硬阴影</button>
+                <button class="seg-btn ${s.shadowQuality === 'medium' ? 'active' : ''}" data-set-shadow="medium">标准阴影</button>
                 <button class="seg-btn ${s.shadowQuality === 'off' ? 'active' : ''}" data-set-shadow="off">关闭阴影</button>
               </div>
             </div>
 
             <div class="setting-row">
-              <div class="setting-label"><span>像素立体边缘描边</span></div>
+              <div class="setting-label"><span>营地灯火光晕（桌面）</span></div>
               <div class="seg-group">
-                <button class="seg-btn ${s.outlineStrength === 'sharp' ? 'active' : ''}" data-set-edge="sharp">锐利暗黑</button>
-                <button class="seg-btn ${s.outlineStrength === 'soft' ? 'active' : ''}" data-set-edge="soft">柔和描边</button>
-                <button class="seg-btn ${s.outlineStrength === 'off' ? 'active' : ''}" data-set-edge="off">无描边</button>
+                <button class="seg-btn ${s.outlineStrength === 'sharp' ? 'active' : ''}" data-set-edge="sharp">明亮</button>
+                <button class="seg-btn ${s.outlineStrength === 'soft' ? 'active' : ''}" data-set-edge="soft">柔和</button>
+                <button class="seg-btn ${s.outlineStrength === 'off' ? 'active' : ''}" data-set-edge="off">关闭</button>
               </div>
             </div>
 

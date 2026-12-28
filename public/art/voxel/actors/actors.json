@@ -1,0 +1,395 @@
+{
+  "boss_01_corpse_king_xuansha": {
+    "file": "boss_01_corpse_king_xuansha.glb",
+    "height": 2.625,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 16316,
+    "floating": false
+  },
+  "boss_02_blood_asura_chilian": {
+    "file": "boss_02_blood_asura_chilian.glb",
+    "height": 2.4375,
+    "parts": [
+      "Torso",
+      "BackHalo",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 19180,
+    "floating": false
+  },
+  "boss_03_inferno_lord_zhurong": {
+    "file": "boss_03_inferno_lord_zhurong.glb",
+    "height": 2.625,
+    "parts": [
+      "Torso",
+      "BackHalo",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 19024,
+    "floating": false
+  },
+  "boss_04_void_emperor_eclipse": {
+    "file": "boss_04_void_emperor_eclipse.glb",
+    "height": 2.625,
+    "parts": [
+      "Torso",
+      "BackHalo",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 17700,
+    "floating": false
+  },
+  "hero_01_blade_master": {
+    "file": "hero_01_blade_master.glb",
+    "height": 2.125,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 9076,
+    "floating": false
+  },
+  "hero_02_taoist_mystic": {
+    "file": "hero_02_taoist_mystic.glb",
+    "height": 2.125,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 9564,
+    "floating": false
+  },
+  "hero_03_shadow_rogue": {
+    "file": "hero_03_shadow_rogue.glb",
+    "height": 2.125,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 9412,
+    "floating": false
+  },
+  "mob_01_tomb_soldier": {
+    "file": "mob_01_tomb_soldier.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6208,
+    "floating": false
+  },
+  "mob_02_paper_witch": {
+    "file": "mob_02_paper_witch.glb",
+    "height": 2.0,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 7236,
+    "floating": false
+  },
+  "mob_03_mountain_mandrill": {
+    "file": "mob_03_mountain_mandrill.glb",
+    "height": 2.0,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 9876,
+    "floating": false
+  },
+  "mob_04_terracotta_guardian_elite": {
+    "file": "mob_04_terracotta_guardian_elite.glb",
+    "height": 2.0,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 9348,
+    "floating": false
+  },
+  "mob_05_lantern_yokai": {
+    "file": "mob_05_lantern_yokai.glb",
+    "height": 1.875,
+    "parts": [
+      "Torso",
+      "Head"
+    ],
+    "triangles": 5532,
+    "floating": true
+  },
+  "npc_01_blacksmith_ouye": {
+    "file": "npc_01_blacksmith_ouye.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6388,
+    "floating": false
+  },
+  "npc_02_alchemist_chisong": {
+    "file": "npc_02_alchemist_chisong.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6624,
+    "floating": false
+  },
+  "npc_03_merchant_baibao": {
+    "file": "npc_03_merchant_baibao.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 5900,
+    "floating": false
+  },
+  "npc_04_trader_liuli": {
+    "file": "npc_04_trader_liuli.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 8052,
+    "floating": false
+  },
+  "npc_05_elder_qingxu": {
+    "file": "npc_05_elder_qingxu.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 7504,
+    "floating": false
+  },
+  "npc_06_official_siming": {
+    "file": "npc_06_official_siming.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 7196,
+    "floating": false
+  },
+  "npc_07_child_baishou": {
+    "file": "npc_07_child_baishou.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6472,
+    "floating": false
+  },
+  "npc_08_fisherman_suoyi": {
+    "file": "npc_08_fisherman_suoyi.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 7548,
+    "floating": false
+  },
+  "npc_09_guard_zhenyuan": {
+    "file": "npc_09_guard_zhenyuan.glb",
+    "height": 1.875,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6128,
+    "floating": false
+  },
+  "npc_10_herbalist_xinglin": {
+    "file": "npc_10_herbalist_xinglin.glb",
+    "height": 1.9375,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 8364,
+    "floating": false
+  },
+  "pet_01_pixiu": {
+    "file": "pet_01_pixiu.glb",
+    "height": 1.4375,
+    "parts": [
+      "Torso",
+      "Tail",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6360,
+    "floating": false
+  },
+  "pet_02_flame_fox": {
+    "file": "pet_02_flame_fox.glb",
+    "height": 1.4375,
+    "parts": [
+      "Torso",
+      "Tail",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6932,
+    "floating": false
+  },
+  "pet_03_jade_turtle": {
+    "file": "pet_03_jade_turtle.glb",
+    "height": 1.4375,
+    "parts": [
+      "Torso",
+      "Tail",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 12068,
+    "floating": false
+  },
+  "pet_04_rainbow_sheep": {
+    "file": "pet_04_rainbow_sheep.glb",
+    "height": 1.4375,
+    "parts": [
+      "Torso",
+      "Tail",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 6424,
+    "floating": false
+  },
+  "summon_01_flying_sword": {
+    "file": "summon_01_flying_sword.glb",
+    "height": 1.875,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Arm_L"
+    ],
+    "triangles": 1068,
+    "floating": true
+  },
+  "summon_02_jade_puppet": {
+    "file": "summon_02_jade_puppet.glb",
+    "height": 2.0,
+    "parts": [
+      "Torso",
+      "Head",
+      "Arm_R",
+      "Leg_R",
+      "Arm_L",
+      "Leg_L"
+    ],
+    "triangles": 5652,
+    "floating": false
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "image": "skills-atlas-v2.png",
+  "image_hd": "skills-atlas-v2-hd.png",
+  "cols": 6,
+  "rows": 4,
+  "tile_size": 64,
+  "tile_size_hd": 128,
+  "width": 384,
+  "height": 256,
+  "frames": {
+    "blade_mountain_cleave": {
+      "index": 0,
+      "col": 0,
+      "row": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "blade_blazing_slash": {
+      "index": 1,
+      "col": 1,
+      "row": 0,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "blade_whirlwind_storm": {
+      "index": 2,
+      "col": 2,
+      "row": 0,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "blade_leap_slam": {
+      "index": 3,
+      "col": 3,
+      "row": 0,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "blade_war_cry": {
+      "index": 4,
+      "col": 4,
+      "row": 0,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "blade_aegis": {
+      "index": 5,
+      "col": 5,
+      "row": 0,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "tao_talisman_thunder": {
+      "index": 6,
+      "col": 0,
+      "row": 1,
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "tao_astral_sword": {
+      "index": 7,
+      "col": 1,
+      "row": 1,
+      "x": 64,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "tao_frost_burst": {
+      "index": 8,
+      "col": 2,
+      "row": 1,
+      "x": 128,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "tao_meteor_fall": {
+      "index": 9,
+      "col": 3,
+      "row": 1,
+      "x": 192,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "tao_taiji_blackhole": {
+      "index": 10,
+      "col": 4,
+      "row": 1,
+      "x": 256,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "tao_qi_barrier": {
+      "index": 11,
+      "col": 5,
+      "row": 1,
+      "x": 320,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "rogue_dual_daggers": {
+      "index": 12,
+      "col": 0,
+      "row": 2,
+      "x": 0,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "rogue_piercing_arrow": {
+      "index": 13,
+      "col": 1,
+      "row": 2,
+      "x": 64,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "rogue_shadow_dash": {
+      "index": 14,
+      "col": 2,
+      "row": 2,
+      "x": 128,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "rogue_poison_trap": {
+      "index": 15,
+      "col": 3,
+      "row": 2,
+      "x": 192,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "rogue_ink_smoke": {
+      "index": 16,
+      "col": 4,
+      "row": 2,
+      "x": 256,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "rogue_fan_knives": {
+      "index": 17,
+      "col": 5,
+      "row": 2,
+      "x": 320,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "common_gourd_heal": {
+      "index": 18,
+      "col": 0,
+      "row": 3,
+      "x": 0,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "common_golden_lotus": {
+      "index": 19,
+      "col": 1,
+      "row": 3,
+      "x": 64,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "common_spirit_summon": {
+      "index": 20,
+      "col": 2,
+      "row": 3,
+      "x": 128,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "common_wind_boots": {
+      "index": 21,
+      "col": 3,
+      "row": 3,
+      "x": 192,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "common_seven_stars": {
+      "index": 22,
+      "col": 4,
+      "row": 3,
+      "x": 256,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "common_stone_portal": {
+      "index": 23,
+      "col": 5,
+      "row": 3,
+      "x": 320,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

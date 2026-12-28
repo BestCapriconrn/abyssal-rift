@@ -1,0 +1,372 @@
+{
+  "image": "relic-atlas-v2.png",
+  "image_hd": "relic-atlas-v2-hd.png",
+  "cols": 8,
+  "rows": 5,
+  "tile_size": 64,
+  "tile_size_hd": 128,
+  "width": 512,
+  "height": 320,
+  "frames": {
+    "wpn_iron_broadsword": {
+      "index": 0,
+      "col": 0,
+      "row": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "wpn_jade_sword": {
+      "index": 1,
+      "col": 1,
+      "row": 0,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "wpn_twin_daggers": {
+      "index": 2,
+      "col": 2,
+      "row": 0,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "wpn_bronze_bow": {
+      "index": 3,
+      "col": 3,
+      "row": 0,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "helm_bamboo_hat": {
+      "index": 4,
+      "col": 4,
+      "row": 0,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "helm_iron_crest": {
+      "index": 5,
+      "col": 5,
+      "row": 0,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "armor_bronze_scale": {
+      "index": 6,
+      "col": 6,
+      "row": 0,
+      "x": 384,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "armor_cyan_robe": {
+      "index": 7,
+      "col": 7,
+      "row": 0,
+      "x": 448,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    "bracer_leather": {
+      "index": 8,
+      "col": 0,
+      "row": 1,
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "gauntlet_golden": {
+      "index": 9,
+      "col": 1,
+      "row": 1,
+      "x": 64,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "boots_cloud_cloth": {
+      "index": 10,
+      "col": 2,
+      "row": 1,
+      "x": 128,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "boots_iron_war": {
+      "index": 11,
+      "col": 3,
+      "row": 1,
+      "x": 192,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "pendant_green_jade": {
+      "index": 12,
+      "col": 4,
+      "row": 1,
+      "x": 256,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "amulet_taiji_gold": {
+      "index": 13,
+      "col": 5,
+      "row": 1,
+      "x": 320,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "cloak_crimson_silk": {
+      "index": 14,
+      "col": 6,
+      "row": 1,
+      "x": 384,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "wings_celestial_gold": {
+      "index": 15,
+      "col": 7,
+      "row": 1,
+      "x": 448,
+      "y": 64,
+      "w": 64,
+      "h": 64
+    },
+    "wpn_flaming_dragon_dao": {
+      "index": 16,
+      "col": 0,
+      "row": 2,
+      "x": 0,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "wpn_starlight_sword": {
+      "index": 17,
+      "col": 1,
+      "row": 2,
+      "x": 64,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "helm_shadow_hood": {
+      "index": 18,
+      "col": 2,
+      "row": 2,
+      "x": 128,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "armor_obsidian_demon": {
+      "index": 19,
+      "col": 3,
+      "row": 2,
+      "x": 192,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "ring_crimson_ruby": {
+      "index": 20,
+      "col": 4,
+      "row": 2,
+      "x": 256,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "ring_jade_dragon": {
+      "index": 21,
+      "col": 5,
+      "row": 2,
+      "x": 320,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "relic_golden_gourd": {
+      "index": 22,
+      "col": 6,
+      "row": 2,
+      "x": 384,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "relic_bronze_censer": {
+      "index": 23,
+      "col": 7,
+      "row": 2,
+      "x": 448,
+      "y": 128,
+      "w": 64,
+      "h": 64
+    },
+    "item_hp_elixir": {
+      "index": 24,
+      "col": 0,
+      "row": 3,
+      "x": 0,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "item_mp_elixir": {
+      "index": 25,
+      "col": 1,
+      "row": 3,
+      "x": 64,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "mat_dark_iron_ore": {
+      "index": 26,
+      "col": 2,
+      "row": 3,
+      "x": 128,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "mat_enhance_crystal": {
+      "index": 27,
+      "col": 3,
+      "row": 3,
+      "x": 192,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "item_bag_expand_scroll": {
+      "index": 28,
+      "col": 4,
+      "row": 3,
+      "x": 256,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "item_teleport_talisman": {
+      "index": 29,
+      "col": 5,
+      "row": 3,
+      "x": 320,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "currency_copper_coins": {
+      "index": 30,
+      "col": 6,
+      "row": 3,
+      "x": 384,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "currency_spirit_stones": {
+      "index": 31,
+      "col": 7,
+      "row": 3,
+      "x": 448,
+      "y": 192,
+      "w": 64,
+      "h": 64
+    },
+    "pet_avatar_pixiu": {
+      "index": 32,
+      "col": 0,
+      "row": 4,
+      "x": 0,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    },
+    "pet_avatar_flame_fox": {
+      "index": 33,
+      "col": 1,
+      "row": 4,
+      "x": 64,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    },
+    "pet_avatar_jade_turtle": {
+      "index": 34,
+      "col": 2,
+      "row": 4,
+      "x": 128,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    },
+    "pet_avatar_rainbow_sheep": {
+      "index": 35,
+      "col": 3,
+      "row": 4,
+      "x": 192,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    },
+    "summon_avatar_flying_sword": {
+      "index": 36,
+      "col": 4,
+      "row": 4,
+      "x": 256,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    },
+    "summon_avatar_jade_puppet": {
+      "index": 37,
+      "col": 5,
+      "row": 4,
+      "x": 320,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    },
+    "misc_treasure_chest": {
+      "index": 38,
+      "col": 6,
+      "row": 4,
+      "x": 384,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    },
+    "misc_dungeon_key": {
+      "index": 39,
+      "col": 7,
+      "row": 4,
+      "x": 448,
+      "y": 256,
+      "w": 64,
+      "h": 64
+    }
+  }
+}

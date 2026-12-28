@@ -1,3 +1,5 @@
+import { mountReconstructedActor } from './reconstructedActors';
+import type { PetId } from '../types';
 import { voxelCompanion, voxelEnemy, voxelGate, voxelPerson } from './voxelArt';
 import { disposeOwned } from './disposeOwned';
 import * as THREE from 'three';
@@ -7,8 +9,8 @@ import { RARITY_META } from '../data/items';
 export interface HeroRig {
   root: THREE.Group;
   body: THREE.Group;
-  rightArm: THREE.Group;
-  leftArm: THREE.Group;
+  rightArm: THREE.Object3D;
+  leftArm: THREE.Object3D;
   weaponGroup: THREE.Group;
   auraRing: THREE.Mesh;
   weaponGlowMat: THREE.MeshStandardMaterial;
@@ -17,7 +19,7 @@ export interface HeroRig {
 export interface MonsterRig {
   root: THREE.Group;
   body: THREE.Group;
-  weaponArm: THREE.Group;
+  weaponArm: THREE.Object3D;
   mats: THREE.MeshStandardMaterial[];
   eliteRing?: THREE.Mesh;
 }
@@ -78,15 +80,24 @@ export function createHeroRig(classId: ClassId, weaponRarity: Rarity = 'common')
   auraRing.position.y = 0.03;
   root.add(auraRing);
 
-  // Torso & Head customized per class
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.38, 0.76, 0);
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.38, 0.76, 0);
-  body.add(rightArm, leftArm);
-
+  const heroes: Record<ClassId, string> = {
+    barbarian: 'hero_01_blade_master', sorcerer: 'hero_02_taoist_mystic', rogue: 'hero_03_shadow_rogue',
+  };
+  const actor = mountReconstructedActor(body, heroes[classId], 1.8);
+  const placeholderL = new THREE.Group();
+  const placeholderR = new THREE.Group();
   const weaponGroup = new THREE.Group();
-  rightArm.add(weaponGroup);
+  if (!actor) {
+    placeholderR.position.set(.38,.76,0);
+    placeholderL.position.set(-.38,.76,0);
+    body.add(placeholderR, placeholderL);
+    placeholderR.add(weaponGroup);
+    voxelPerson(body, classId, [placeholderL, placeholderR], weaponGroup);
+  }
+  const rightArm = body.getObjectByName('Arm_R') ?? placeholderR;
+  const leftArm = body.getObjectByName('Arm_L') ?? placeholderL;
+  const socket = body.getObjectByName('WeaponSocket');
+  if (actor && socket) socket.add(weaponGroup);
 
   const glowHex =
     weaponRarity === 'set'
@@ -117,10 +128,10 @@ export function createHeroRig(classId: ClassId, weaponRarity: Rarity = 'common')
     emissiveIntensity: glowInt,
   });
 
-  voxelPerson(body, classId, [leftArm, rightArm], weaponGroup);
   if (weaponRarity !== 'common') {
     const gem = new THREE.Mesh(new THREE.BoxGeometry(.078,.11,.078),weaponGlowMat);
-    gem.position.set(classId === 'sorcerer' ? .16 : .02,classId === 'sorcerer' ? .58 : .26,.14);
+    if (!actor) gem.position.set(classId === 'sorcerer' ? .16 : .02,classId === 'sorcerer' ? .58 : .26,.14);
+    else gem.scale.setScalar(.65);
     weaponGroup.add(gem);
   } else {
     weaponGlowMat.userData.shared = true;
@@ -139,7 +150,38 @@ export function createHeroRig(classId: ClassId, weaponRarity: Rarity = 'common')
 export type MonsterArchetype = 'skeleton' | 'archer' | 'cultist' | 'brute' | 'boss';
 
 export function createMonsterRig(archetype: MonsterArchetype, elite: boolean, accent: number, theme = 'crypt'): MonsterRig {
-  return voxelEnemy(archetype, elite, accent, theme);
+  if (theme === 'training') return voxelEnemy(archetype, elite, accent, theme);
+  const boss = archetype === 'boss';
+  let model: string;
+  if (theme === 'familiar' || theme === 'familiar_sword') {
+    model = theme === 'familiar_sword' ? 'summon_01_flying_sword' : 'summon_02_jade_puppet';
+  } else if (boss) {
+    if (theme === 'forge' || theme === 'fire') model = 'boss_03_inferno_lord_zhurong';
+    else if (theme === 'void' || theme === 'hex_archive') model = 'boss_04_void_emperor_eclipse';
+    else if (theme === 'boss_throne' || theme === 'sanctum') model = 'boss_02_blood_asura_chilian';
+    else model = 'boss_01_corpse_king_xuansha';
+  } else if (elite) model = 'mob_04_terracotta_guardian_elite';
+  else if (archetype === 'brute') model = 'mob_03_mountain_mandrill';
+  else if (archetype === 'cultist') model = 'mob_02_paper_witch';
+  else if (archetype === 'archer' || theme === 'forge') model = 'mob_05_lantern_yokai';
+  else model = 'mob_01_tomb_soldier';
+
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const height = boss ? 2.55 : theme.startsWith('familiar') ? 1.42 : elite ? 1.93 : archetype === 'brute' ? 1.8 : 1.52;
+  const art = mountReconstructedActor(body, model, height, true);
+  if (!art) return voxelEnemy(archetype, elite, accent, theme);
+  const weaponArm = body.getObjectByName('Arm_R') ?? new THREE.Group();
+  let eliteRing: THREE.Mesh | undefined;
+  if (elite && !theme.startsWith('familiar')) {
+    const radius = boss ? 1.0 : .55;
+    eliteRing = new THREE.Mesh(new THREE.RingGeometry(radius, radius+.058, 24).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({color:accent, transparent:true, opacity:.57, side:THREE.DoubleSide,depthWrite:false}));
+    eliteRing.position.y = .045;
+    root.add(eliteRing);
+  }
+  return {root, body, weaponArm, mats: art.mats, eliteRing};
 }
 
 export function createPortalMesh(colorHex = 0x8b46ff): THREE.Group {
@@ -204,7 +246,7 @@ export type CampNpcRole =
 export interface CampNpcRig {
   root: THREE.Group;
   npcBody: THREE.Group;
-  actionArm: THREE.Group;
+  actionArm: THREE.Object3D;
   role: CampNpcRole;
 }
 
@@ -212,7 +254,7 @@ export interface CampNpcRig {
 export function createCampNpcStation(role: CampNpcRole, unlocked = true, style: string = role): CampNpcRig {
   const root = new THREE.Group();
   const npcBody = new THREE.Group();
-  const actionArm = new THREE.Group();
+  let actionArm: THREE.Object3D = new THREE.Group();
 
   // Base platform rug / stone tile under NPC station
   const baseRing = new THREE.Mesh(
@@ -448,25 +490,22 @@ export function createCampNpcStation(role: CampNpcRole, unlocked = true, style: 
     actionArm.add(greatBlade);
   }
 
-  // Give each station a recognizable profile from the overhead camera.
-  const dyes: Record<CampNpcRole, number> = {
-    blacksmith: 0x865235, reforge: 0x865b96, talent: 0x536c98, stash: 0x7b8054,
-    difficulty: 0x703f47, rift_warden: 0xa75e42, sanctum_warden: 0x467763, boss_hunter: 0x893c50
+  const residents: Record<string, string> = {
+    blacksmith:'npc_01_blacksmith_ouye', reforge:'npc_02_alchemist_chisong', stash:'npc_04_trader_liuli',
+    talent:'npc_05_elder_qingxu', difficulty:'npc_06_official_siming', keeper:'npc_07_child_baishou',
+    rift_warden:'npc_09_guard_zhenyuan', sanctum_warden:'npc_10_herbalist_xinglin',
+    boss_hunter:'npc_09_guard_zhenyuan',
   };
-  facet(npcBody, 0.20, role === 'boss_hunter' ? 0.48 : 0.34, 0.22, dyes[role], 0, 0.88, -0.04);
-  if (role === 'blacksmith' || role === 'stash') {
-    facet(npcBody, 0.20, 0.28, 0.15, role === 'stash' ? 0xc8aa72 : 0x685853, 0, 1.24, 0);
-  } else if (role === 'talent' || role === 'reforge') {
-    facet(npcBody, 0.22, 0.42, 0.52, dyes[role], 0, 0.31, 0, 8);
+  const keeper = style === 'keeper';
+  const art = mountReconstructedActor(npcBody, residents[style] ?? residents[role], keeper ? 1.34 : 1.66, role === 'boss_hunter');
+  if (art) {
+    for (const child of [...npcBody.children]) if (child !== art.model) disposeOwned(child);
+    actionArm = npcBody.getObjectByName('Arm_R') ?? new THREE.Group();
+    if (role === 'boss_hunter') for (const mat of art.mats) mat.color.set(0xc47672);
   } else {
-    const standard = box(0.055, 2.1, 0.055, 0xb89867);
-    standard.position.set(-0.46, 1.07, -0.20);
-    const pennon = facet(npcBody, 0.30, 0.03, 0.66, dyes[role], -0.66, 1.74, -0.20, 4);
-    pennon.scale.z = 0.15;
-    npcBody.add(standard);
+    for (const child of [...npcBody.children]) if (child !== actionArm) disposeOwned(child);
+    voxelPerson(npcBody, style, []);
   }
-  for (const child of [...npcBody.children]) if (child !== actionArm) disposeOwned(child);
-  voxelPerson(npcBody, style, []);
 
   return {
     root,
@@ -476,29 +515,53 @@ export function createCampNpcStation(role: CampNpcRole, unlocked = true, style: 
   };
 }
 
-export function createSpiritFox(color: number): THREE.Group {
-  return voxelCompanion('fox', color);
+export function createCampResident(actor: 'npc_03_merchant_baibao' | 'npc_08_fisherman_suoyi'): CampNpcRig | undefined {
+  const root = new THREE.Group(), npcBody = new THREE.Group();
+  if (!mountReconstructedActor(npcBody, actor, 1.54)) return undefined;
+  root.add(npcBody);
+  return {root, npcBody, actionArm: npcBody.getObjectByName('Arm_R') ?? new THREE.Group(), role:'stash'};
+}
+
+export function createCompanionPet(id: PetId, color: number): THREE.Group {
+  const forms: Record<PetId, string> = {
+    ember: 'pet_02_flame_fox', moon: 'pet_03_jade_turtle', star: 'pet_01_pixiu',
+    dragon: 'pet_01_pixiu', chimera: 'pet_04_rainbow_sheep',
+  };
+  const body = new THREE.Group();
+  const variant = id === 'dragon' || id === 'chimera';
+  const art = mountReconstructedActor(body, forms[id], id === 'moon' ? .66 : variant ? 1.08 : .87, variant);
+  if (!art) return voxelCompanion(id === 'ember' ? 'fox' : id === 'chimera' ? 'chimera' : 'dragon', color);
+  if (variant) {
+    for (const mat of art.mats) {
+      mat.color.setHex(color).lerp(new THREE.Color(0xffffff), .46);
+      mat.emissive.setHex(color);
+      mat.emissiveIntensity = .12;
+    }
+    const wings = createArchiveWings(id === 'dragon' ? 1 : 2, id === 'chimera', true);
+    wings.position.set(0,.53,-.15);
+    wings.scale.setScalar(.55);
+    wings.children[0].name = 'Wing_L';
+    wings.children[1].name = 'Wing_R';
+    body.add(wings);
+  }
+  return body;
 }
 
 export function createPrismRam(): MonsterRig {
-  const root = new THREE.Group(), body = voxelCompanion('ram', 0x8567a0), weaponArm = new THREE.Group();
+  const root = new THREE.Group(), body = new THREE.Group(), weaponArm = new THREE.Group();
+  const art = mountReconstructedActor(body, 'pet_04_rainbow_sheep', 2.05, true);
   root.add(body);
-  body.add(weaponArm);
-  const mats: THREE.MeshStandardMaterial[] = [];
-  body.traverse(object => {
-    if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial) mats.push(object.material);
-  });
-  return { root, body, weaponArm, mats };
-}
-
-export function createMythicPet(dragon: boolean, color: number): THREE.Group {
-  return voxelCompanion(dragon ? 'dragon' : 'chimera', color);
+  if (!art) body.add(voxelCompanion('ram', 0x8567a0));
+  body.scale.setScalar(2.05);
+  if (art) art.model.scale.multiplyScalar(1 / body.scale.x);
+  const mats: THREE.MeshStandardMaterial[] = art?.mats ?? [];
+  if (!art) body.scale.setScalar(1);
+  return {root, body, weaponArm, mats};
 }
 
 export function createArchiveWings(kind:number, rainbow:boolean, wings:boolean):THREE.Group {
   const mantle=new THREE.Group();
   mantle.name='archive-wings';
-  // Fallback position before GLB finishes loading; syncHeroBoneSockets snaps it onto the 'chest' bone!
   mantle.position.set(0,1.14,-0.24);
   const colors=rainbow?[0xff8fa0,0xffcb82,0x84e9d8,0x98acff,0xd7a6f0]:
     kind===1?[0x7b392d,0xd08258,0xffc486]:[0x454875,0x7979bc,0xc1c3ff];
@@ -528,7 +591,6 @@ export function createArchiveWings(kind:number, rainbow:boolean, wings:boolean):
 export function createSetRegalia(set:string):THREE.Group {
   const rig=new THREE.Group();
   rig.name='set-regalia';
-  // Centered around shoulder-blade origin; syncHeroBoneSockets snaps it onto 'chest' (and halo onto 'head')!
   rig.position.set(0,1.12,-0.08);
   const palette:Record<string,number>={barb_wastes:0xc39c55,sorc_talrasha:0x77bbde,rogue_shadow:0x8c6bc7,
     barb_growth:0xd05f47,sorc_growth:0x73dbbd,rogue_growth:0x9dc768,prism_set:0xf597dd};

@@ -1,0 +1,108 @@
+{
+  "ui-plaque-top.png": {
+    "w": 284,
+    "h": 85,
+    "role": "Top floating wooden plaque (9-slice horizontal)",
+    "css_border_image_slice": [
+      22,
+      46,
+      22,
+      46
+    ]
+  },
+  "ui-panel-sandalwood.png": {
+    "w": 447,
+    "h": 353,
+    "role": "Main dark sandalwood window panel (9-slice)",
+    "css_border_image_slice": [
+      48,
+      48,
+      48,
+      48
+    ]
+  },
+  "ui-panel-lacquer-red.png": {
+    "w": 260,
+    "h": 354,
+    "role": "Vermilion lacquer hero/alert panel (9-slice)",
+    "css_border_image_slice": [
+      40,
+      40,
+      40,
+      40
+    ]
+  },
+  "ui-card-talisman.png": {
+    "w": 243,
+    "h": 364,
+    "role": "Gilded Daoist talisman Hextech upgrade card",
+    "css_border_image_slice": [
+      42,
+      36,
+      42,
+      36
+    ]
+  },
+  "ui-scroll-panel.png": {
+    "w": 282,
+    "h": 254,
+    "role": "Vertical bamboo-roller parchment scroll panel",
+    "css_border_image_slice": [
+      44,
+      32,
+      44,
+      32
+    ]
+  },
+  "ui-btn-round-jade.png": {
+    "w": 121,
+    "h": 122,
+    "role": "Circular bronze-jade top-right quick button"
+  },
+  "ui-btn-wood-rect.png": {
+    "w": 212,
+    "h": 84,
+    "role": "Rectangular carved wood action button (9-slice)",
+    "css_border_image_slice": [
+      18,
+      28,
+      18,
+      28
+    ]
+  },
+  "ui-btn-seal-red.png": {
+    "w": 121,
+    "h": 122,
+    "role": "Circular vermilion seal secondary button"
+  },
+  "ui-btn-close-x.png": {
+    "w": 106,
+    "h": 106,
+    "role": "Square ornate bronze X close button"
+  },
+  "ui-divider-cloud.png": {
+    "w": 313,
+    "h": 53,
+    "role": "Golden auspicious cloud horizontal divider"
+  },
+  "ui-slider-bar.png": {
+    "w": 303,
+    "h": 50,
+    "role": "Horizontal wooden volume slider track & knob"
+  },
+  "ui-mobile-bagua-ring.png": {
+    "w": 241,
+    "h": 241,
+    "role": "Mobile HUD Bagua compass outer joystick ring"
+  },
+  "ui-mobile-taiji-knob.png": {
+    "w": 90,
+    "h": 92,
+    "role": "Mobile HUD Taiji inner joystick thumb knob"
+  },
+  "ui-mobile-atk-seal.png": {
+    "w": 209,
+    "h": 209,
+    "role": "Mobile HUD primary vermilion carved attack button"
+  }
+}

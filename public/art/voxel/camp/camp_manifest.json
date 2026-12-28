@@ -1,0 +1,549 @@
+{
+  "voxel_scale": 0.0625,
+  "voxels_per_world_unit": 16,
+  "total_modules": 15,
+  "total_triangles": 127670,
+  "recommended_camp_layout": [
+    {
+      "module": "camp_blacksmith_forge",
+      "pos": [
+        -6.5,
+        0.0,
+        -5.0
+      ],
+      "rot_y": 0.0,
+      "npc": "npc_01_blacksmith_ouye"
+    },
+    {
+      "module": "camp_tea_tavern_2f",
+      "pos": [
+        2.0,
+        0.8,
+        -7.5
+      ],
+      "rot_y": 0.0,
+      "npc": "npc_03_merchant_baibao"
+    },
+    {
+      "module": "camp_market_stall",
+      "pos": [
+        -1.5,
+        0.0,
+        -4.5
+      ],
+      "rot_y": 0.0,
+      "npc": "npc_04_trader_liuli"
+    },
+    {
+      "module": "camp_stone_stairs",
+      "pos": [
+        4.5,
+        0.0,
+        -3.5
+      ],
+      "rot_y": 0.0,
+      "npc": "npc_09_guard_zhenyuan"
+    },
+    {
+      "module": "camp_canal_arch_bridge",
+      "pos": [
+        2.0,
+        -0.4,
+        5.5
+      ],
+      "rot_y": 0.0,
+      "npc": "npc_08_fisherman_suoyi"
+    },
+    {
+      "module": "camp_awning_boat",
+      "pos": [
+        -2.8,
+        -0.35,
+        5.8
+      ],
+      "rot_y": 0.18
+    },
+    {
+      "module": "camp_lotus_pad",
+      "pos": [
+        -5.2,
+        -0.32,
+        6.4
+      ],
+      "rot_y": 0.4
+    },
+    {
+      "module": "camp_red_maple_tree",
+      "pos": [
+        -7.2,
+        0.0,
+        2.2
+      ],
+      "rot_y": 0.3
+    },
+    {
+      "module": "camp_red_maple_tree",
+      "pos": [
+        8.0,
+        0.0,
+        -1.5
+      ],
+      "rot_y": -1.1
+    },
+    {
+      "module": "camp_oil_umbrella",
+      "pos": [
+        5.8,
+        0.0,
+        1.8
+      ],
+      "rot_y": 0.0
+    },
+    {
+      "module": "camp_wooden_signpost",
+      "pos": [
+        -3.5,
+        0.0,
+        1.5
+      ],
+      "rot_y": 0.25
+    },
+    {
+      "module": "camp_stone_lantern",
+      "pos": [
+        -5.5,
+        0.0,
+        3.6
+      ],
+      "rot_y": 0.0
+    },
+    {
+      "module": "camp_wooden_lamp_post",
+      "pos": [
+        -0.5,
+        0.0,
+        3.8
+      ],
+      "rot_y": 0.0
+    },
+    {
+      "module": "camp_cliff_portal",
+      "pos": [
+        9.5,
+        1.8,
+        -9.0
+      ],
+      "rot_y": -0.55
+    }
+  ],
+  "modules": {
+    "camp_stone_tile_plain": {
+      "file": "camp_stone_tile_plain.glb",
+      "triangles": 862,
+      "vertices": 1724,
+      "has_emissive": false,
+      "bytes": 68524,
+      "voxel_dimensions": [
+        16,
+        4,
+        16
+      ],
+      "world_dimensions": [
+        1.0,
+        0.25,
+        1.0
+      ],
+      "point_lights": []
+    },
+    "camp_stone_tile_carved": {
+      "file": "camp_stone_tile_carved.glb",
+      "triangles": 948,
+      "vertices": 1896,
+      "has_emissive": false,
+      "bytes": 75232,
+      "voxel_dimensions": [
+        16,
+        4,
+        16
+      ],
+      "world_dimensions": [
+        1.0,
+        0.25,
+        1.0
+      ],
+      "point_lights": []
+    },
+    "camp_stone_stairs": {
+      "file": "camp_stone_stairs.glb",
+      "triangles": 4288,
+      "vertices": 8576,
+      "has_emissive": false,
+      "bytes": 335756,
+      "voxel_dimensions": [
+        32,
+        18,
+        24
+      ],
+      "world_dimensions": [
+        2.0,
+        1.125,
+        1.5
+      ],
+      "point_lights": []
+    },
+    "camp_canal_arch_bridge": {
+      "file": "camp_canal_arch_bridge.glb",
+      "triangles": 8168,
+      "vertices": 16336,
+      "has_emissive": true,
+      "bytes": 639080,
+      "voxel_dimensions": [
+        48,
+        24,
+        28
+      ],
+      "world_dimensions": [
+        3.0,
+        1.5,
+        1.75
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            0.0,
+            0.72,
+            -0.85
+          ],
+          "color": "#FFB347",
+          "intensity": 1.6,
+          "distance": 4.5
+        },
+        {
+          "pos": [
+            0.0,
+            0.72,
+            0.85
+          ],
+          "color": "#FFB347",
+          "intensity": 1.6,
+          "distance": 4.5
+        }
+      ]
+    },
+    "camp_awning_boat": {
+      "file": "camp_awning_boat.glb",
+      "triangles": 2942,
+      "vertices": 5884,
+      "has_emissive": true,
+      "bytes": 231436,
+      "voxel_dimensions": [
+        34,
+        16,
+        14
+      ],
+      "world_dimensions": [
+        2.125,
+        1.0,
+        0.875
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            0.68,
+            0.35,
+            0.0
+          ],
+          "color": "#FFB347",
+          "intensity": 1.0,
+          "distance": 3.0
+        }
+      ]
+    },
+    "camp_lotus_pad": {
+      "file": "camp_lotus_pad.glb",
+      "triangles": 502,
+      "vertices": 1004,
+      "has_emissive": false,
+      "bytes": 40444,
+      "voxel_dimensions": [
+        16,
+        6,
+        16
+      ],
+      "world_dimensions": [
+        1.0,
+        0.375,
+        1.0
+      ],
+      "point_lights": []
+    },
+    "camp_red_maple_tree": {
+      "file": "camp_red_maple_tree.glb",
+      "triangles": 20792,
+      "vertices": 41584,
+      "has_emissive": false,
+      "bytes": 1623088,
+      "voxel_dimensions": [
+        44,
+        52,
+        44
+      ],
+      "world_dimensions": [
+        2.75,
+        3.25,
+        2.75
+      ],
+      "point_lights": []
+    },
+    "camp_blacksmith_forge": {
+      "file": "camp_blacksmith_forge.glb",
+      "triangles": 27190,
+      "vertices": 54380,
+      "has_emissive": true,
+      "bytes": 2122812,
+      "voxel_dimensions": [
+        56,
+        46,
+        44
+      ],
+      "world_dimensions": [
+        3.5,
+        2.875,
+        2.75
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            -0.5,
+            0.65,
+            -0.35
+          ],
+          "color": "#FF7B1A",
+          "intensity": 2.8,
+          "distance": 6.5
+        },
+        {
+          "pos": [
+            -1.2,
+            1.15,
+            1.15
+          ],
+          "color": "#FFB347",
+          "intensity": 1.4,
+          "distance": 4.0
+        },
+        {
+          "pos": [
+            1.2,
+            1.15,
+            1.15
+          ],
+          "color": "#FFB347",
+          "intensity": 1.4,
+          "distance": 4.0
+        }
+      ]
+    },
+    "camp_tea_tavern_2f": {
+      "file": "camp_tea_tavern_2f.glb",
+      "triangles": 44190,
+      "vertices": 88380,
+      "has_emissive": true,
+      "bytes": 3712976,
+      "voxel_dimensions": [
+        64,
+        66,
+        48
+      ],
+      "world_dimensions": [
+        4.0,
+        4.125,
+        3.0
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            -1.6,
+            1.35,
+            1.2
+          ],
+          "color": "#FFB347",
+          "intensity": 1.6,
+          "distance": 5.0
+        },
+        {
+          "pos": [
+            1.6,
+            1.35,
+            1.2
+          ],
+          "color": "#FFB347",
+          "intensity": 1.6,
+          "distance": 5.0
+        },
+        {
+          "pos": [
+            0.0,
+            2.35,
+            1.0
+          ],
+          "color": "#FFD07B",
+          "intensity": 1.5,
+          "distance": 5.5
+        }
+      ]
+    },
+    "camp_market_stall": {
+      "file": "camp_market_stall.glb",
+      "triangles": 3980,
+      "vertices": 7960,
+      "has_emissive": true,
+      "bytes": 312404,
+      "voxel_dimensions": [
+        36,
+        30,
+        24
+      ],
+      "world_dimensions": [
+        2.25,
+        1.875,
+        1.5
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            0.0,
+            1.15,
+            0.65
+          ],
+          "color": "#FFB347",
+          "intensity": 1.3,
+          "distance": 4.0
+        }
+      ]
+    },
+    "camp_oil_umbrella": {
+      "file": "camp_oil_umbrella.glb",
+      "triangles": 2594,
+      "vertices": 5188,
+      "has_emissive": false,
+      "bytes": 203624,
+      "voxel_dimensions": [
+        24,
+        28,
+        24
+      ],
+      "world_dimensions": [
+        1.5,
+        1.75,
+        1.5
+      ],
+      "point_lights": []
+    },
+    "camp_stone_lantern": {
+      "file": "camp_stone_lantern.glb",
+      "triangles": 978,
+      "vertices": 1956,
+      "has_emissive": true,
+      "bytes": 78236,
+      "voxel_dimensions": [
+        12,
+        22,
+        12
+      ],
+      "world_dimensions": [
+        0.75,
+        1.375,
+        0.75
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            0.0,
+            0.88,
+            0.0
+          ],
+          "color": "#FFB347",
+          "intensity": 1.3,
+          "distance": 3.8
+        }
+      ]
+    },
+    "camp_wooden_lamp_post": {
+      "file": "camp_wooden_lamp_post.glb",
+      "triangles": 492,
+      "vertices": 984,
+      "has_emissive": true,
+      "bytes": 40332,
+      "voxel_dimensions": [
+        14,
+        34,
+        14
+      ],
+      "world_dimensions": [
+        0.875,
+        2.125,
+        0.875
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            0.25,
+            1.45,
+            0.0
+          ],
+          "color": "#FFB347",
+          "intensity": 1.6,
+          "distance": 4.8
+        }
+      ]
+    },
+    "camp_wooden_signpost": {
+      "file": "camp_wooden_signpost.glb",
+      "triangles": 1524,
+      "vertices": 3048,
+      "has_emissive": false,
+      "bytes": 120168,
+      "voxel_dimensions": [
+        22,
+        34,
+        12
+      ],
+      "world_dimensions": [
+        1.375,
+        2.125,
+        0.75
+      ],
+      "point_lights": []
+    },
+    "camp_cliff_portal": {
+      "file": "camp_cliff_portal.glb",
+      "triangles": 8220,
+      "vertices": 16440,
+      "has_emissive": true,
+      "bytes": 643152,
+      "voxel_dimensions": [
+        48,
+        46,
+        24
+      ],
+      "world_dimensions": [
+        3.0,
+        2.875,
+        1.5
+      ],
+      "point_lights": [
+        {
+          "pos": [
+            0.0,
+            1.65,
+            0.0
+          ],
+          "color": "#38D9FF",
+          "intensity": 3.5,
+          "distance": 9.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,143 @@
+/* Material and artwork shared by the camp, loadout and combat interfaces. */
+:root {
+  --ui-bg-lacquer: rgba(27, 21, 18, .90);
+  --ui-border-gold: #d4a353;
+  --ui-text-primary: #f5e9d3;
+  --ui-accent-cinnabar: #c93b2b;
+  --ui-accent-indigo: #2f6f8f;
+  --lacquer-panel: url('/art/ui/frames/ui-panel-sandalwood.png');
+  --wood-plaque: url('/art/ui/frames/ui-plaque-top.png');
+  --wood-button: url('/art/ui/frames/ui-btn-wood-rect.png');
+  --relic-atlas: url('/art/ui/relic-atlas-v2.png');
+}
+
+.gothic-frame-box, .modal-card {
+  background-color: var(--ui-bg-lacquer);
+  color: var(--ui-text-primary);
+  border: 1px solid #b98651;
+  border-radius: 5px;
+}
+.gothic-frame-box::before, .modal-card::before {
+  content: "";
+  inset: 0;
+  transform: none;
+  background: none;
+  border: 1px solid transparent;
+  border-image: var(--lacquer-panel) 48 / 12px;
+  pointer-events: none;
+}
+.modal-header {
+  background: linear-gradient(#3f2a22d9, #2a1d18ef), var(--wood-plaque) center / 100% 100%;
+  color: var(--ui-text-primary);
+  border-color: var(--ui-border-gold);
+}
+.modal-body {
+  background: linear-gradient(155deg,#32221b,#1d1715 55%,#211c1a);
+}
+.citadel-actions .hud-btn, .talent-tabs .hud-btn,
+.equip-action-btn, .gothic-reliquary-wrap .d4-open-bag-cta {
+  border-image: var(--wood-button) 18 28 18 28 / 8px 13px;
+  background-color: #3c281d;
+}
+.gothic-altar-wing-bg {
+  inset: auto 5% 0;
+  height: 23%;
+  background: url('/art/ui/hud/ui-hotbar-scroll.png') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 7px #130e0dc7);
+}
+.gothic-altar-console {grid-template-columns: 118px minmax(0, 1fr) 118px; padding: 10px 15px 6px;}
+.gothic-orb-bezel {
+  background: url('/art/ui/hud/ui-orb-frame-bagua.png') center / contain no-repeat;
+  box-shadow: 0 5px 18px #0f0909a8;
+}
+.gothic-orb-cavity {overflow: hidden;}
+.gothic-orb-liquid {background: none; overflow: hidden;}
+.gothic-orb-liquid::before {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%; height: 76px;
+  background: url('/art/ui/hud/ui-orb-hp-liquid.png') center bottom / 100% 100% no-repeat;
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+.essence-orb .gothic-orb-liquid::before {background-image: url('/art/ui/hud/ui-orb-mp-liquid.png');}
+.gothic-orb-readout {font-size: 11px;}
+.gothic-orb-val {font-size: clamp(10px,1.45vw,16px);}
+.gothic-orb-max {font-size: 9px;}
+.gothic-orb-tag {font-size: 9px;}
+.gothic-orb-bezel {padding: 21px;}
+.gothic-altar-console .skill-slot {
+  background-color: #2b1e17;
+  border-image: url('/art/ui/hud/ui-slot-wood.png') 23 / 8px;
+}
+.skill-art-bg {background-image: url('/art/ui/skills-atlas-v2.png');background-size: 600% 400%;}
+.item-cell.illustrated-item, .wing-slot, .gothic-reliquary-wrap .d4-quick-eq-slot.illustrated-item,
+.paperdoll-art-thumb, .wing-quick {
+  background-image: var(--relic-atlas);
+  background-size: 800% 500%;
+  background-position: var(--art-x,0%) var(--art-y,0%);
+  background-repeat: no-repeat;
+  background-color: #241a16;
+}
+.hero-portrait-showcase {
+  min-height: 180px;
+  height: min(29vh, 265px);
+  background: linear-gradient(#24151318,#211610a8), url('/art/ui/ui-camp-ink-backdrop.jpg') 47% 54% / cover;
+}
+.hero-portrait-art {width: 100%; height: 100%; object-fit: contain; object-position: center top;}
+.citadel-location .class-icon {object-fit: cover; object-position: center 18%;}
+.talent-tabs {background: #302119;}
+.specialization {background: linear-gradient(110deg,#493025,#293934);}
+.archive-card, .rune-card {
+  border-image: url('/art/ui/frames/ui-card-talisman.png') 42 36 / 14px;
+  background-color: #32231c;
+}
+.archive-card.tier-ancient {border-image: url('/art/ui/frames/ui-card-talisman.png') 42 36 / 15px;}
+.paperdoll-box,.armory-bag,.armory-inspect {min-width: 0;}
+@media (min-width: 1200px) {
+  .d4-inv-3col.armory-layout {
+    grid-template-columns: minmax(190px,.78fr) minmax(240px,1.18fr) minmax(235px,1fr);
+    grid-template-areas: 'character bag examine';
+  }
+  .armory-layout > .armory-bag .bag-grid {max-height: min(50vh,460px) !important;}
+  .armory-layout .dual-compare-grid {grid-template-columns: minmax(0,1fr);}
+}
+@media (max-width: 1000px) {
+  .gothic-altar-console {grid-template-columns: 100px minmax(0,1fr) 100px;}
+  .gothic-orb-bezel {padding: 17px;}
+  .gothic-orb-liquid::before {height: 65px;}
+}
+@media (max-width: 900px) {
+  .touch-stick {background: url('/art/ui/frames/ui-mobile-bagua-ring.png') center / contain no-repeat #1b151286;}
+  .touch-thumb {background: url('/art/ui/frames/ui-mobile-taiji-knob.png') center / contain no-repeat #2b221b;}
+}
+
+.illustrated-item[data-art="weapon"] { --art-x: 0.00000%; --art-y: 0.00000%; }
+.illustrated-item[data-art="weapon"][data-tone="sorcerer"] { --art-x: 14.28571%; --art-y: 0.00000%; }
+.illustrated-item[data-art="weapon"][data-tone="rogue"] { --art-x: 42.85714%; --art-y: 0.00000%; }
+.illustrated-item[data-art="armor"] { --art-x: 85.71429%; --art-y: 0.00000%; }
+.illustrated-item[data-art="helm"] { --art-x: 71.42857%; --art-y: 0.00000%; }
+.illustrated-item[data-art="gloves"] { --art-x: 14.28571%; --art-y: 25.00000%; }
+.illustrated-item[data-art="boots"] { --art-x: 42.85714%; --art-y: 25.00000%; }
+.illustrated-item[data-art="amulet"] { --art-x: 57.14286%; --art-y: 25.00000%; }
+.wing-slot, .wing-quick { --art-x: 100%; --art-y: 25%; }
+.hero-portrait-showcase { margin-inline: 0; }
+#camp-travel > summary {color: var(--ui-text-primary); white-space: nowrap;}
+#camp-travel:not([open]) {background: linear-gradient(#38271e,#251a15);}
+@media (min-width: 1200px) {
+  .d4-inv-3col.armory-layout:has(.empty-comparison) {
+    grid-template-columns: minmax(230px,.74fr) minmax(0,1.5fr);
+    grid-template-areas: 'character bag';
+  }
+}
+
+/* Collapsed travel plaque keeps the label above its shallow carved trim. */
+#camp-travel::before { border-image-width: 5px 9px; }
+#camp-travel > summary { position: relative; z-index: 5; line-height: 1.3; }
+
+.actor-loading {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center;
+  background: #211716 url('/art/ui/ui-camp-ink-backdrop.jpg') center/cover;
+  color: #fff0d2; font: 700 18px/1.4 system-ui,sans-serif; text-shadow: 0 2px 5px #21120a, 0 2px 20px #1b1009;
+}

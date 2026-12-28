@@ -1,10 +1,12 @@
+import { biomeLight } from './biomeLight';
 import { addSceneArt } from './sceneArt';
 import { voxelObstacle } from './voxelArt';
 import { disposeOwned } from './disposeOwned';
 import { WorldFog } from './worldFog';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPixelatedPass } from 'three/examples/jsm/postprocessing/RenderPixelatedPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { BiomeId, GameSettings } from '../types';
 import { BIOME_PALETTES, makeCliffSideTexture, makeTileTexture } from './pixelTextures';
@@ -23,14 +25,16 @@ export class DioramaRenderer {
   public renderer: THREE.WebGLRenderer;
   public scene: THREE.Scene;
   public camera: THREE.OrthographicCamera;
-  public composer: EffectComposer;
-  public pixelPass: RenderPixelatedPass;
+  private bloomComposer?: EffectComposer;
+  private bloomStyle: GameSettings['outlineStrength'] = 'off';
 
   public worldGroup: THREE.Group;
   public dynamicGroup: THREE.Group;
   public vfxGroup: THREE.Group;
 
   private ambientLight: THREE.AmbientLight;
+  private hemiLight: THREE.HemisphereLight;
+  private sunElevation = 42;
   private dirLight: THREE.DirectionalLight;
   private readonly fogBank: WorldFog;
   private raycaster = new THREE.Raycaster();
@@ -50,7 +54,7 @@ export class DioramaRenderer {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: false,
+      antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
     });
@@ -58,7 +62,7 @@ export class DioramaRenderer {
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.BasicShadowMap; // Crisp pixel-art hard shadows!
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x07090e);
@@ -79,8 +83,10 @@ export class DioramaRenderer {
 
     this.ambientLight = new THREE.AmbientLight(0x5c6478, 1.35);
     this.scene.add(this.ambientLight);
-    this.scene.add(new THREE.HemisphereLight(0xd3e6ed, 0x6e5142, 0.85));
+    this.hemiLight = new THREE.HemisphereLight(0xd3e6ed, 0x6e5142, 0.85);
+    this.scene.add(this.hemiLight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
 
     this.dirLight = new THREE.DirectionalLight(0xaab8d8, 1.65);
     this.dirLight.position.set(14, 26, 10);
@@ -103,36 +109,19 @@ export class DioramaRenderer {
     this.vfxGroup = new THREE.Group();
     this.scene.add(this.worldGroup, this.dynamicGroup, this.vfxGroup);
 
-    this.composer = new EffectComposer(this.renderer);
-    this.pixelPass = new RenderPixelatedPass(this.pixelSize, this.scene, this.camera, {
-      normalEdgeStrength: 0.3,
-      depthEdgeStrength: 0.4,
-    });
-    this.composer.addPass(this.pixelPass);
-    this.composer.addPass(new OutputPass());
-
     window.addEventListener('resize', () => this.onResize());
   }
 
   public setPixelSize(px: number): void {
     this.pixelSize = px;
-    this.pixelPass.setPixelSize(px);
+    this.onResize();
   }
 
   public applyGraphicsSettings(s: GameSettings): void {
     this.setPixelSize(s.pixelSize);
     this.screenShakeEnabled = s.screenShake;
 
-    if (s.outlineStrength === 'sharp') {
-      this.pixelPass.normalEdgeStrength = 0.32;
-      this.pixelPass.depthEdgeStrength = 0.42;
-    } else if (s.outlineStrength === 'soft') {
-      this.pixelPass.normalEdgeStrength = 0.15;
-      this.pixelPass.depthEdgeStrength = 0.2;
-    } else {
-      this.pixelPass.normalEdgeStrength = 0;
-      this.pixelPass.depthEdgeStrength = 0;
-    }
+    this.bloomStyle = s.outlineStrength;
 
     const wantShadow = s.shadowQuality !== 'off';
     const targetMapSize = s.shadowQuality === 'high' ? 2048 : 1024;
@@ -175,8 +164,11 @@ export class DioramaRenderer {
     this.camera.bottom = -viewHeight / 2;
     this.camera.updateProjectionMatrix();
 
+    const displayScale = Math.min(window.devicePixelRatio || 1, w <= 720 ? 1.25 : 2);
+    const resolution = [1, .9, .8, .65][this.pixelSize - 1] ?? .8;
+    this.renderer.setPixelRatio(Math.max(.65, displayScale * resolution));
     this.renderer.setSize(w, h);
-    this.composer.setSize(w, h);
+    this.bloomComposer?.setSize(w, h);
   }
 
   public triggerShake(intensity = 0.25, duration = 0.16): void {
@@ -197,13 +189,19 @@ export class DioramaRenderer {
     }
 
     const pal = BIOME_PALETTES[biome];
-    (this.scene.background as THREE.Color).setHex(pal.bgHex).multiplyScalar(0.45);
-    this.fogBank.setBiome(biome, halfExtent, pal.bgHex);
-    this.scene.fog = new THREE.FogExp2(biome === 'camp' ? 0x1b2430 : pal.fogHex, biome === 'camp' ? 0.0065 : 0.0085);
+    const lighting = biomeLight[biome];
+    const fog = new THREE.Color(lighting.fog);
+    (this.scene.background as THREE.Color).copy(fog).multiplyScalar(.34);
+    this.fogBank.setBiome(halfExtent, fog);
+    this.scene.fog = new THREE.FogExp2(fog, biome === 'camp' ? .0045 : .009);
     this.ambientLight.color.setHex(pal.ambientHex);
-    this.ambientLight.intensity = biome === 'camp' ? 1.55 : 1.38;
-    this.dirLight.color.setHex(pal.dirLightHex);
-    this.dirLight.intensity = biome === 'camp' ? 1.95 : 1.75;
+    this.ambientLight.intensity = .78;
+    this.hemiLight.color.set(lighting.hemi_sky);
+    this.hemiLight.groundColor.set(lighting.hemi_ground);
+    this.hemiLight.intensity = lighting.hemi_intensity;
+    this.dirLight.color.set(lighting.sun_color);
+    this.dirLight.intensity = lighting.sun_intensity;
+    this.sunElevation = lighting.sun_deg;
 
     const gridWidth = halfExtent * 2 + 1;
     const totalTiles = gridWidth * gridWidth;
@@ -396,6 +394,8 @@ export class DioramaRenderer {
 
   public updateCamera(targetPos: THREE.Vector3, dt: number): void {
     this.fogBank.advance(dt);
+    const water = this.worldGroup.getObjectByName('eastern-canal-town')?.userData.water;
+    if (water) water.value = (water.value + dt) % 4096;
     this.cameraTarget.lerp(targetPos, Math.min(1, dt * 8.5));
 
     let shakeX = 0;
@@ -407,20 +407,33 @@ export class DioramaRenderer {
       if (this.shakeTimer <= 0) this.shakeIntensity = 0;
     }
 
-    // Snap camera slightly to texel increments to reduce pixel swimming
-    const snap = (this.frustumHeight / (window.innerHeight / this.pixelSize)) * 0.5;
-    const tx = Math.round(this.cameraTarget.x / snap) * snap + shakeX;
-    const tz = Math.round(this.cameraTarget.z / snap) * snap + shakeZ;
+    const tx = this.cameraTarget.x + shakeX;
+    const tz = this.cameraTarget.z + shakeZ;
 
     this.camera.position.set(tx + this.camOffset.x, this.camOffset.y, tz + this.camOffset.z);
     this.camera.lookAt(tx, 0, tz);
 
-    this.dirLight.position.set(tx + 14, 26, tz + 10);
+    const sunY = 20 * Math.tan(THREE.MathUtils.degToRad(this.sunElevation));
+    this.dirLight.position.set(tx - 16, sunY, tz - 12);
     this.dirLight.target.position.set(tx, 0, tz);
     this.dirLight.target.updateMatrixWorld();
   }
 
   public render(): void {
-    this.composer.render();
+    if (this.campView && this.bloomStyle !== 'off' && window.innerWidth >= 1000) {
+      if (!this.bloomComposer) {
+        const target = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+        this.bloomComposer = new EffectComposer(this.renderer, target);
+        this.bloomComposer.setPixelRatio(1);
+        this.bloomComposer.addPass(new RenderPass(this.scene, this.camera));
+        this.bloomComposer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), .32, .35, .85));
+        this.bloomComposer.addPass(new OutputPass());
+      }
+      const pass = this.bloomComposer.passes[1] as UnrealBloomPass;
+      pass.strength = this.bloomStyle === 'sharp' ? .32 : .18;
+      this.bloomComposer.render();
+      return;
+    }
+    this.renderer.render(this.scene, this.camera);
   }
 }

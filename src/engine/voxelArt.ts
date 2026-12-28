@@ -66,17 +66,33 @@ export function voxelPerson(body: THREE.Group, role: string, arms: THREE.Group[]
     parts.push([0,1.37,-.057,.61,.09,.49,coat],[0,.92,.277,.435,.12,.13,trim],
       [0,.81,-.24,.47,.48,.09,coat]);
   }
-  body.add(voxel(parts));
-  const feet = [-1,1].map(side=>{
+  const torso = new THREE.Group();
+  torso.name = 'Torso';
+  torso.position.y = .66;
+  const headNode = new THREE.Group();
+  headNode.name = 'Head';
+  headNode.position.y = 1.04;
+  const headParts = parts.filter(part => part[1] >= 1.005);
+  const torsoParts = parts.filter(part => part[1] < 1.005);
+  headNode.add(voxel(headParts.map(([x,y,z,w,h,d,c]) => [x,y-1.04,z,w,h,d,c])));
+  torso.add(voxel(torsoParts.map(([x,y,z,w,h,d,c]) => [x,y-.66,z,w,h,d,c])));
+  body.add(torso, headNode);
+  for (const side of [-1,1]) {
     const foot = new THREE.Group();
+    foot.name = side < 0 ? 'Leg_L' : 'Leg_R';
     foot.position.set(side*.14,.33,0);
     foot.add(voxel([[0,-.09,0,.18,.23,.19,coat],[0,-.265,.044,.19,.125,.28,0x29272b]]));
     body.add(foot);
-    return foot;
+  }
+  arms.forEach((arm, index) => {
+    arm.name = index === 0 ? 'Arm_L' : 'Arm_R';
+    arm.add(voxel([[0,-.11,0,.2,.33,.23,coat],[0,-.245,.016,.16,.083,.19,trim],[0,-.315,.02,.13,.12,.13,skin]]));
   });
-  body.userData.voxelFeet = feet;
-  arms.forEach(arm=>arm.add(voxel([[0,-.11,0,.2,.33,.23,coat],[0,-.245,.016,.16,.083,.19,trim],[0,-.315,.02,.13,.12,.13,skin]])));
   if(!weapon)return;
+  const socket = new THREE.Object3D();
+  socket.name = 'WeaponSocket';
+  socket.position.set(sorc ? .16 : .02, sorc ? .59 : .02, ranger ? .40 : .22);
+  weapon.add(socket);
   if(sorc){
     weapon.position.set(.12,-.31,.14);
     weapon.add(voxel([[0,.13,.02,.055,1.29,.06,0x644839],[.07,.73,.02,.20,.055,.07,trim],
@@ -90,15 +106,6 @@ export function voxelPerson(body: THREE.Group, role: string, arms: THREE.Group[]
     weapon.add(voxel([[0,.07,.07,.07,.82,.07,0x624235],[.13,.39,.07,.31,.24,.10,0x9aaab3],
       [.23,.44,.07,.19,.29,.13,0xc9c9b9],[.26,.29,.07,.115,.16,.12,0x929da7],[0,.28,.07,.12,.13,.11,trim]]));
   }
-}
-
-export function voxelStep(body: THREE.Object3D, dt: number, moving: boolean): void {
-  const feet = body.userData.voxelFeet as THREE.Group[] | undefined;
-  if (!feet && !body.userData.voxelCreature) return;
-  body.userData.step = (body.userData.step ?? 0) + dt * 12;
-  const stride = moving ? Math.sin(body.userData.step) * .48 : 0;
-  if (feet) feet.forEach((foot,i)=>foot.rotation.x=THREE.MathUtils.lerp(foot.rotation.x,(i===0?1:-1)*stride,Math.min(1,dt*16)));
-  else body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, stride * .12, Math.min(1,dt*16));
 }
 
 const enemyColors: Record<string, [number,number]> = {
@@ -146,11 +153,25 @@ export function voxelEnemy(kind: string, elite: boolean, accent: number, theme: 
   }
   body.add(voxel(p,mat));
   body.userData.voxelCreature = theme !== 'training';
+  weaponArm.name = 'Arm_R';
   weaponArm.position.set(boss?.61:brute?.46:.32,boss?1.08:.73,.10);
   const weapon: Part[]= bow?[[0,0,.13,.07,.55,.079,trim],[0,.225,.24,.071,.1,.21,trim],[0,-.225,.24,.071,.1,.21,trim],[0,0,.31,.025,.47,.025,0xddcca7]]:
     caster?[[0,.13,.22,.056,.91,.06,trim],[0,.61,.22,.17,.19,.17,accent]]:
     [[0,.03,.22,.07,.58,.075,trim],[.09,.29,.22,boss?.34:.24,boss?.49:.29,.13,accent],[0,.11,.22,.23,.07,.12,trim]];
   weaponArm.add(voxel(weapon,mat));
+  if (boss) {
+    const halo = new THREE.Group();
+    halo.name = 'BackHalo';
+    halo.position.set(0, 1.58, -.47);
+    const points: Part[] = [];
+    const radius = ['hex_archive','void'].includes(theme) ? 1.05 : .83;
+    for (let i = 0; i < 20; i++) {
+      const angle = i * Math.PI / 10;
+      points.push([Math.cos(angle)*radius,Math.sin(angle)*radius,0,.12,i%5?.12:.26,.12,i%5?trim:accent]);
+    }
+    halo.add(voxel(points, mat));
+    body.add(halo);
+  }
   if(elite){
     const ring=new THREE.Mesh(new THREE.RingGeometry(boss?1.02:.55,boss?1.1:.60,20).rotateX(-Math.PI/2),
       new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.62,side:THREE.DoubleSide,depthWrite:false}));
@@ -164,8 +185,12 @@ export function voxelCompanion(kind: 'fox'|'dragon'|'chimera'|'ram', color: numb
   const ram=kind==='ram', dragon=kind==='dragon', chimera=kind==='chimera';
   const scale=ram?2.05:1;
   const trim=ram?0xf6cf9e:0xdfbc92;
-  const parts: Part[]=[[0,.41,-.06,.47,.45,.68,color],[0,.68,.34,.46,.42,.43,color],[0,.55,.565,.30,.17,.16,trim],
-    [0,.44,-.51,.25,.20,.37,color],[0,.54,-.72,.22,.20,.19,trim]];
+  const parts: Part[]=[[0,.41,-.06,.47,.45,.68,color],[0,.68,.34,.46,.42,.43,color],[0,.55,.565,.30,.17,.16,trim]];
+  const tail = new THREE.Group();
+  tail.name = 'Tail';
+  tail.position.set(0,.44,-.36);
+  tail.add(voxel([[0,0,-.15,.25,.20,.37,color],[0,.10,-.36,.22,.20,.19,trim]]));
+  root.add(tail);
   for(const side of [-1,1]){
     for(const z of [-.26,.21])parts.push([side*.16,.163,z,.14,.31,.16,0x5c453f]);
     parts.push([side*.129,.722,.562,.055,.055,.025,0xf9dc81],[side*.165,.94,.3,.10,.21,.13,trim]);

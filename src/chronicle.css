@@ -23,7 +23,7 @@
 .skill-slot {height:62px;min-width:66px;display:grid;grid-template-rows:1fr auto;place-items:center;padding:0 4px 5px;gap:1px;}
 .skill-slot .skill-key {position:absolute;left:2px;top:3px;z-index:3;background:#16121ceb;padding:1px 4px;color:#ecdcba;font-size:9px;}
 .skill-emblem {
-  width:38px;height:33px;display:block;background:url('/art/relic-atlas.png') 0% 0% / 300% 300%;
+  width:38px;height:33px;display:block;background:url('/art/ui/relic-atlas-v2.png') 0% 0% / 300% 300%;
   filter:drop-shadow(0 2px 2px #020204);border-bottom:1px solid #a27b52;
 }
 [data-skill="core"] .skill-emblem {background-position:100% 100%;}

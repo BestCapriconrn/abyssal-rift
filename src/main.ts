@@ -1,3 +1,4 @@
+import { loadReconstructedActors } from './engine/reconstructedActors';
 import './style.css';
 import './foundry.css';
 import './sanctuary.css';
@@ -5,6 +6,7 @@ import './refinement.css';
 import './chronicle.css';
 import './citadel.css';
 import './mobile.css';
+import './eastern.css';
 import { SoundEngine } from './engine/audio';
 import { DioramaRenderer } from './engine/dioramaRenderer';
 import { VfxManager } from './engine/vfx';
@@ -114,4 +116,14 @@ function bootstrap(): void {
   requestAnimationFrame(frame);
 }
 
-bootstrap();
+const loading = document.createElement('div');
+loading.className = 'actor-loading';
+loading.setAttribute('role','status');
+loading.textContent = '正在载入微体素模型…';
+document.body.append(loading);
+void loadReconstructedActors((loaded, total) => {
+  loading.textContent = `正在载入微体素模型 ${loaded}/${total}`;
+}).then(() => {
+  loading.remove();
+  bootstrap();
+});

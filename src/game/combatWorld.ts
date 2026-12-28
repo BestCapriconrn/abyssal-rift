@@ -1,3 +1,5 @@
+import type { EasternEffect } from '../engine/easternEffects';
+import { playVoxelGesture } from '../engine/voxelRigAnimator';
 import { animateScenery } from '../engine/sceneArt';
 import { gameNumber } from '../data/gameNumber';
 import {
@@ -5,14 +7,12 @@ import {
   buildHeroPhantomSnapshot,
   getHeroMuzzleWorldPos,
   playArtworkAttack,
-  playArtworkClip,
-  syncHeroBoneSockets,
 } from '../engine/artwork';
 import { disposeOwned } from '../engine/disposeOwned';
 import { inscription, PETS } from '../data/mastery';
 import { PetId } from '../types';
 import { generateRainbowItem,saleGem,saleProtected,saleStone } from '../data/items';
-import { createPrismRam,createSpiritFox,createMythicPet,createArchiveWings,createSetRegalia } from '../engine/models';
+import { createPrismRam,createCompanionPet,createCampResident,createArchiveWings,createSetRegalia } from '../engine/models';
 import * as THREE from 'three';
 import {
   AccountSaveData,
@@ -78,9 +78,6 @@ SHARED_PRIMAL_OUTER_RING_GEO.rotateX(-Math.PI / 2);
 const SHARED_DROP_HALO_GEO = new THREE.CircleGeometry(1.15, 16);
 SHARED_DROP_HALO_GEO.rotateX(-Math.PI / 2);
 
-const SHARED_PROJ_SMALL_GEO = new THREE.ConeGeometry(0.11,0.58,5).rotateX(Math.PI/2);
-const SHARED_PROJ_BIG_GEO = new THREE.IcosahedronGeometry(0.29,1).scale(0.85,0.85,1.18);
-const SHARED_ENEMY_PROJ_GEO = new THREE.OctahedronGeometry(0.21,0).scale(0.81,0.81,1.28);
 const SHARED_ORBIT_BLADE_GEO = new THREE.LatheGeometry([
   new THREE.Vector2(0,-0.08),new THREE.Vector2(0.044,-0.05),new THREE.Vector2(0.038,0.03),
   new THREE.Vector2(0.13,0.07),new THREE.Vector2(0.05,0.12),new THREE.Vector2(0.071,0.26),
@@ -88,18 +85,7 @@ const SHARED_ORBIT_BLADE_GEO = new THREE.LatheGeometry([
 ],4).rotateX(Math.PI/2);
 
 // Distinct class projectile geometries (shared across all casts, zero GPU leaks!)
-const SHARED_ORB_CORE_GEO = new THREE.SphereGeometry(0.18, 12, 10);
-const SHARED_ORB_SHELL_GEO = new THREE.IcosahedronGeometry(0.30, 1);
 const SHARED_ORB_RING_GEO = new THREE.TorusGeometry(0.38, 0.032, 6, 20);
-const SHARED_ARROW_SHAFT_GEO = new THREE.CylinderGeometry(0.024, 0.024, 0.88, 6).rotateX(Math.PI / 2);
-const SHARED_ARROW_HEAD_GEO = new THREE.ConeGeometry(0.09, 0.24, 4).rotateX(Math.PI / 2);
-const SHARED_ARROW_FLETCH_GEO = new THREE.PlaneGeometry(0.18, 0.24);
-const SHARED_WAVE_ARC_GEO = new THREE.RingGeometry(0.55, 1.05, 18, 1, -Math.PI * 0.42, Math.PI * 0.84).rotateX(-Math.PI / 2);
-const SHARED_BLADE_SPIN_GEO = new THREE.ConeGeometry(0.12, 0.62, 4).rotateX(Math.PI / 2);
-const SHARED_ARROW_WOOD_MAT = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.78 });
-SHARED_ARROW_WOOD_MAT.userData.shared = true;
-const SHARED_ORB_WHITE_MAT = new THREE.MeshBasicMaterial({ color: 0xffffff });
-SHARED_ORB_WHITE_MAT.userData.shared = true;
 
 for (const g of [
   SHARED_ITEM_CUBE_GEO,
@@ -109,18 +95,8 @@ for (const g of [
   ENEMY_TELEGRAPH_RING_GEO,
   SHARED_PRIMAL_OUTER_RING_GEO,
   SHARED_DROP_HALO_GEO,
-  SHARED_PROJ_SMALL_GEO,
-  SHARED_PROJ_BIG_GEO,
-  SHARED_ENEMY_PROJ_GEO,
   SHARED_ORBIT_BLADE_GEO,
-  SHARED_ORB_CORE_GEO,
-  SHARED_ORB_SHELL_GEO,
   SHARED_ORB_RING_GEO,
-  SHARED_ARROW_SHAFT_GEO,
-  SHARED_ARROW_HEAD_GEO,
-  SHARED_ARROW_FLETCH_GEO,
-  SHARED_WAVE_ARC_GEO,
-  SHARED_BLADE_SPIN_GEO,
 ]) {
   g.userData.shared = true;
 }
@@ -749,7 +725,6 @@ export class CombatWorld {
     if (set && set[1]>=2) this.heroRig.body.add(createSetRegalia(set[0]));
     if (this.hero.wing || (set?.[0]==='prism_set'&&set[1]>=4))
       this.heroRig.body.add(createArchiveWings(this.hero.wing?.kind ?? 0, set?.[0] === 'prism_set', Boolean(this.hero.wing)));
-    syncHeroBoneSockets(this.heroRig.body);
     this.heroRig.root.position.copy(this.heroPos);
     this.renderer.dynamicGroup.add(this.heroRig.root);
     this.syncCompanionPet(true);
@@ -770,10 +745,7 @@ export class CombatWorld {
       if (this.petEntity) {
         disposeOwned(this.petEntity.mesh);
       }
-      const mesh =
-        petId === 'dragon' || petId === 'chimera'
-          ? createMythicPet(petId === 'dragon', PETS[petId].color)
-          : createSpiritFox(PETS[petId].color);
+      const mesh = createCompanionPet(petId, PETS[petId].color);
       mesh.name = 'active-companion-pet';
       const spawnPos = this.getDesiredPetAnchor();
       mesh.position.copy(spawnPos);
@@ -901,6 +873,7 @@ export class CombatWorld {
         this.hp = Math.min(this.stats.maxHp, this.hp + heal);
         const shield = Math.round(this.stats.maxHp * Math.min(0.45, 0.09 + petLv * 0.015));
         this.barrier = Math.max(this.barrier, shield);
+        this.vfx.playPixel('fx_tao_shield', this.heroPos, 2.3, .64);
         this.vfx.spawnShockwave(this.heroPos, 2.4, 0xb79cff, 0.28);
         this.vfx.spawnDamageText(this.heroPos, `🌙 +${gameNumber(heal)}`, 'heal');
       }
@@ -1013,7 +986,7 @@ export class CombatWorld {
     const isPrismatic = (this.stats.activeSetCounts.prism_set ?? 0) >= 6;
     const hasBanner = (this.activeRunes.archive_lol_spirit_banner ?? 0) > 0;
     const accent = isPrismatic ? 0xe879f9 : 0x6366f1;
-    const rig = createMonsterRig('cultist', true, accent, 'familiar');
+    const rig = createMonsterRig('cultist', true, accent, this.familiars.length % 3 === 2 ? 'familiar_sword' : 'familiar');
     const baseScale = hasBanner ? 1.18 : 0.96;
     rig.root.scale.setScalar(baseScale);
 
@@ -1190,10 +1163,6 @@ export class CombatWorld {
     this.barrier = 0;
 
     this.obstacles = this.renderer.buildSandboxBoard('camp', this.halfExtent);
-    for (const [x,z] of [[-12.3,-11.5],[-3.3,-14],[4.1,-14.4],[12.6,-12.2],[14.8,-4.8]]) {
-      for (const dx of [-1.35, 0, 1.35]) this.obstacles.push({x:x+dx, z, radius:1.32});
-    }
-
     this.heroPos.set(0, 0, 1.8);
     this.recomputeStats(true);
     this.potions = this.maxPotions;
@@ -1203,11 +1172,9 @@ export class CombatWorld {
     const isLv50 = this.hero.level >= MAX_HERO_LEVEL;
 
     const fireSpots = [
-      [0, 1.0],
-      [-9, -9],
-      [9, -9],
-      [-9, 9],
-      [9, 9],
+      [-12, -8],
+      [13, -7],
+      [-13, 8],
     ];
     for (const [fx, fz] of fireSpots) {
       const br = createBrazierMesh(BIOME_PALETTES.camp.torchColor);
@@ -1275,14 +1242,14 @@ export class CombatWorld {
 
     // 3. Blacksmith Master Haedrig NPC
     const smithNpc = createCampNpcStation('blacksmith', true);
-    smithNpc.root.position.set(-7.4, 0, -1.8);
+    smithNpc.root.position.set(-8, 0, -1.5);
     smithNpc.root.rotation.y = Math.PI * 0.22;
     this.campNpcs.push(smithNpc);
     this.addStation({
       id: 'blacksmith',
       title: '⚒️ 铁匠海德格 · 强化锻造',
       subtitle: '消耗强化石提升装备等级 [B]',
-      pos: new THREE.Vector3(-7.4, 0, -1.8),
+      pos: new THREE.Vector3(-8, 0, -1.5),
       radius: 2.2,
       mesh: smithNpc.root,
     });
@@ -1321,38 +1288,51 @@ export class CombatWorld {
 
     if (isLv50) {
       const archive = createPortalMesh(0x669de0);
-      archive.position.set(-4.7,0,7);
+      archive.position.set(-6.8,0,7);
       this.addStation({id:'hex_archive_portal',title:'海克斯秘闻',subtitle:'通关后可选择一项专属海克斯',
         mesh:archive,pos:archive.position.clone(),radius:2.1});
     }
 
     // 6. Stash Quartermaster Leah NPC
     const stashNpc = createCampNpcStation('stash', true);
-    stashNpc.root.position.set(7.4, 0, -1.8);
+    stashNpc.root.position.set(8.2, 0, -2.6);
     stashNpc.root.rotation.y = -Math.PI * 0.25;
     this.campNpcs.push(stashNpc);
     this.addStation({
       id: 'stash',
       title: '📦 储物管事莉娅 · 共享储物箱',
       subtitle: '跨职业存取远古/太古红装与绿装',
-      pos: new THREE.Vector3(7.4, 0, -1.8),
+      pos: new THREE.Vector3(8.2, 0, -2.6),
       radius: 2.2,
       mesh: stashNpc.root,
     });
 
     // 7. Angelic World Tier Inquisitor NPC
     const diffNpc = createCampNpcStation('difficulty', true);
-    diffNpc.root.position.set(-1.6, 0, 6.8);
+    diffNpc.root.position.set(-3.6, 0, 4.9);
     diffNpc.root.rotation.y = Math.PI * 0.85;
     this.campNpcs.push(diffNpc);
     this.addStation({
       id: 'difficulty',
       title: '🔥 审判天使 · 世界难度层级',
       subtitle: '冒险者 I ~ 折磨 IV 动态爆率',
-      pos: new THREE.Vector3(-1.6, 0, 6.8),
+      pos: new THREE.Vector3(-3.6, 0, 4.9),
       radius: 2.2,
       mesh: diffNpc.root,
     });
+
+    const residents = [
+      {actor:'npc_03_merchant_baibao', x:9.9, z:-5.4, yaw:-.2},
+      {actor:'npc_08_fisherman_suoyi', x:-3.2, z:7.52, yaw:1.1},
+    ] as const;
+    for (const {actor, x, z, yaw} of residents) {
+      const resident = createCampResident(actor);
+      if (!resident) continue;
+      resident.root.position.set(x,0,z);
+      resident.root.rotation.y = yaw;
+      this.campNpcs.push(resident);
+      this.renderer.worldGroup.add(resident.root);
+    }
 
     // 8. Training Dummy (Tests full permanent blessings + gear + overflow stats!)
     const dummyRig = createMonsterRig('brute', false, 0xffaa33, 'training');
@@ -1913,7 +1893,7 @@ export class CombatWorld {
     this.hp = Math.min(this.stats.maxHp, this.hp + heal);
     this.sound.playPotion();
     this.vfx.spawnBurst(this.heroPos, 0xff3355, 10, 2.8, 0.14);
-    this.vfx.playPixel('heal', this.heroPos, 1.9, 0.52);
+    this.vfx.playPixel('fx_heal_aura', this.heroPos, 1.9, 0.52);
     this.vfx.spawnDamageText(this.heroPos, `+${gameNumber(heal)}`, 'heal');
     this.callbacks.onStateChanged();
   }
@@ -2173,7 +2153,7 @@ export class CombatWorld {
       this.checkBarbTitanQuake();
       const range = 2.95 * areaScale;
       // Heavy two-handed overhead cleave arc + molten ground impact!
-      playArtworkClip(this.heroRig.body, /2H_Melee_Attack_Chop|2H_Melee_Attack_Slice|Attack_Chop|Melee_Attack/i, 1.9);
+      playVoxelGesture(this.heroRig.body, 'strike', 0.31);
       this.heroRig.body.rotation.x = 0.22;
       setTimeout(() => { if (!this.activeDash) this.heroRig.body.rotation.x = 0; }, 140);
       this.vfx.spawnOverheadCleave(this.heroPos, this.heroYaw, range, 0xff8c2b);
@@ -2430,7 +2410,7 @@ export class CombatWorld {
           yaw: this.heroYaw,
         });
         this.vfx.spawnShockwave(spawnPos, 2.2, 0x818cf8, 0.28, true);
-        this.vfx.playPixel('summon', spawnPos, 2.15, 0.58);
+        this.vfx.playPixel('fx_summon_spirit', spawnPos, 2.15, 0.58);
         this.vfx.spawnDamageText(this.heroPos, `🔮 星灵仆从 (${this.familiars.length}/${maxCap})`, 'notice');
         this.sound.playArcane();
         return;
@@ -2530,11 +2510,12 @@ export class CombatWorld {
     }
 
     if (this.hero.classId === 'rogue') {
+      this.vfx.playPixel('fx_shadow_dash', startPos, 2.35, .37, this.heroYaw);
       // 🏹 暗影游侠：360° 战术前空翻滚 + 翠紫幻影残像
       if (this.stats.aspects.has('rogue_dash_knives')) {
         this.fireKnifeNova(startPos, 8, this.stats.atk * 1.15);
       }
-      playArtworkClip(this.heroRig.body, /Dodge_Forward/i, 2.2);
+      playVoxelGesture(this.heroRig.body, 'dodge', 0.25);
       const snap = buildHeroPhantomSnapshot(this.heroRig.body, startPos, this.heroYaw, 0x34d399, 0.25);
       this.vfx.spawnFadingObject(snap.group, snap.mat, 0.38);
       this.activeDash = {
@@ -2573,7 +2554,7 @@ export class CombatWorld {
       };
     } else {
       // ⚔️ 狂战士：蛮神铁血角冲直撞 + 烈焰幻影拖尾
-      playArtworkClip(this.heroRig.body, /Running_B/i, 2.6);
+      playVoxelGesture(this.heroRig.body, 'dodge', 0.34);
       const snap = buildHeroPhantomSnapshot(this.heroRig.body, startPos, this.heroYaw, 0xff5500, 0.34);
       this.vfx.spawnFadingObject(snap.group, snap.mat, 0.38);
       this.vfx.spawnShockwave(startPos, 1.9, 0xff6b2b, 0.22, true);
@@ -2670,7 +2651,7 @@ export class CombatWorld {
         }
         this.damageNearbyCrates(this.heroPos, r);
       } else if (d.classId === 'sorcerer') {
-        playArtworkClip(this.heroRig.body, /Spellcast_Raise/i, 2.1);
+        playVoxelGesture(this.heroRig.body, 'cast', 0.32);
         this.vfx.spawnBlackHoleSingularity(this.heroPos, 2.6, 0.48);
         for (const m of [...this.monsters]) {
           if (m.pos.distanceTo(this.heroPos) <= 2.7 + m.radius) {
@@ -2793,7 +2774,7 @@ export class CombatWorld {
       this.buffAncestralTimer = 7.5;
       this.recomputeStats(false);
       this.renderer.triggerShake(0.35, 0.24);
-      this.vfx.spawnShockwave(this.heroPos, 4.2, 0xff2a2a, 0.38, true);
+      this.vfx.playPixel('fx_war_cry', this.heroPos, 8.4, .45);
       this.vfx.spawnNovaPillars(this.heroPos, 3.8, 0xff9f1c, 8);
       this.vfx.spawnDamageText(this.heroPos, '先祖狂怒!', 'notice');
       for (const m of [...this.monsters]) {
@@ -2806,7 +2787,7 @@ export class CombatWorld {
       const radius = 5.0 * (1 + (this.activeRunes.pierce_prism ?? 0) * 0.08);
       this.vfx.spawnShockwave(this.heroPos, radius, 0x4deeea, 0.42, true);
       this.vfx.spawnNovaPillars(this.heroPos, radius * 0.72, 0x7df9ff, 10);
-      this.vfx.playPixel('nova', this.heroPos, radius * 1.8, 0.62);
+      this.vfx.playPixel('fx_frost_nova', this.heroPos, radius * 1.8, 0.62);
       this.vfx.spawnBurst(this.heroPos, 0x80f8ff, 14, 6.0, 0.18);
       for (const m of [...this.monsters]) {
         if (m.pos.distanceTo(this.heroPos) <= radius + m.radius) {
@@ -2830,7 +2811,7 @@ export class CombatWorld {
   }
 
   private fireKnifeNova(origin: THREE.Vector3, count: number, dmg: number, poison = false): void {
-    this.vfx.playPixel('slash', origin, 3.1, 0.36);
+    this.vfx.playPixel('fx_dagger_cross', origin, 3.1, .36);
     this.vfx.spawnShockwave(origin, 3.0, 0x3be884, 0.25);
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
@@ -2850,6 +2831,7 @@ export class CombatWorld {
   }
 
   private spawnPlayerMeteor(target: THREE.Vector3, colorHex = 0xff5500, customDmg?: number, delay = 0.52, damageSource?: DamageSource): void {
+    this.vfx.playPixel('fx_meteor_warn', target, 4.0, delay);
     const ringMesh = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(colorHex, 0.8));
     ringMesh.scale.setScalar(3.4);
     ringMesh.position.set(target.x, 0.05, target.z);
@@ -2874,6 +2856,7 @@ export class CombatWorld {
   }
 
   private spawnPersistentVortex(pos: THREE.Vector3, radius: number, duration: number, dps: number, wait=0): void {
+    if (this.hero.classId === 'rogue') this.vfx.playPixel('fx_poison_trap', pos, radius * 2, Math.min(1, duration));
     const ringMesh = new THREE.Mesh(SHARED_DROP_RING_GEO, getDropBasicMat(0x4deeea, 0.7));
     ringMesh.scale.setScalar(radius * 1.4);
     ringMesh.position.set(pos.x, 0.06, pos.z);
@@ -2923,49 +2906,9 @@ export class CombatWorld {
         : this.hero.classId === 'rogue'
           ? 'arrow'
           : 'wave');
-    const stdMat = getDropStdMat(opts.colorHex, 1.5);
-    const glowMat = getDropBasicMat(opts.colorHex, 0.48);
-
-    let mesh: THREE.Object3D;
-    if (opts.familiarTarget) {
-      mesh = new THREE.Mesh(SHARED_ORB_CORE_GEO, getDropBasicMat(opts.colorHex, 0.92));
-      mesh.scale.setScalar(opts.explosiveRadius ? 1.60 : 1.1);
-    } else if (kind === 'orb') {
-      const grp = new THREE.Group();
-      const s = opts.explosiveRadius ? 1.48 : 1.0;
-      const core = new THREE.Mesh(SHARED_ORB_CORE_GEO, SHARED_ORB_WHITE_MAT);
-      const shell = new THREE.Mesh(SHARED_ORB_SHELL_GEO, glowMat);
-      const ring = new THREE.Mesh(SHARED_ORB_RING_GEO, stdMat);
-      ring.rotation.x = Math.PI * 0.36;
-      ring.name = 'orb-ring';
-      grp.add(core, shell, ring);
-      grp.scale.setScalar(s);
-      mesh = grp;
-    } else if (kind === 'arrow') {
-      const grp = new THREE.Group();
-      const shaft = new THREE.Mesh(SHARED_ARROW_SHAFT_GEO, SHARED_ARROW_WOOD_MAT);
-      const head = new THREE.Mesh(SHARED_ARROW_HEAD_GEO, stdMat);
-      head.position.z = 0.50;
-      const f1 = new THREE.Mesh(SHARED_ARROW_FLETCH_GEO, glowMat);
-      f1.position.z = -0.36;
-      f1.rotation.y = Math.PI / 2;
-      const f2 = new THREE.Mesh(SHARED_ARROW_FLETCH_GEO, glowMat);
-      f2.position.z = -0.36;
-      grp.add(shaft, head, f1, f2);
-      mesh = grp;
-    } else if (kind === 'wave') {
-      const m = new THREE.Mesh(SHARED_WAVE_ARC_GEO, getDropBasicMat(opts.colorHex, 0.9));
-      m.scale.setScalar(opts.explosiveRadius ? 1.45 : 1.15);
-      m.rotation.y = -Math.PI / 2;
-      mesh = m;
-    } else if (kind === 'blade') {
-      const m = new THREE.Mesh(SHARED_BLADE_SPIN_GEO, stdMat);
-      m.scale.set(1.4, 0.35, 1.35);
-      mesh = m;
-    } else {
-      const geo = opts.explosiveRadius ? SHARED_PROJ_BIG_GEO : SHARED_PROJ_SMALL_GEO;
-      mesh = new THREE.Mesh(geo, stdMat);
-    }
+    const art = opts.familiarTarget ? 'fx_spirit_trail' : kind === 'arrow' ? 'fx_proj_arrow'
+      : opts.frost ? 'fx_proj_frost' : 'fx_proj_fireball';
+    const mesh = this.vfx.createProjectile(art, opts.colorHex, opts.explosiveRadius ? 1.55 : kind === 'arrow' ? 1.25 : .95);
 
     const start = (opts.origin ?? this.heroPos).clone();
     if (!opts.origin) {
@@ -3067,6 +3010,10 @@ export class CombatWorld {
     return c;
   }
 
+  private showFreshDebuff(monster: MonsterEntity, timer: number, effect: EasternEffect): void {
+    if (timer <= 0) this.vfx.playPixel(effect, monster.pos, 1.45, .42);
+  }
+
   private applyMonsterDebuff(
     m: MonsterEntity,
     kind: 'burn' | 'poison' | 'bleed' | 'shock' | 'chill' | 'corrupt' | 'quagmire',
@@ -3079,6 +3026,7 @@ export class CombatWorld {
     const rogueGBonus = (this.stats.activeSetCounts.rogue_growth ?? 0) >= 4 ? 10 : 0;
 
     if (kind === 'burn') {
+      this.showFreshDebuff(m, m.burnTimer ?? 0, 'fx_debuff_burn');
       const cap = 8 + talBonus;
       m.burnTimer = 4.5;
       m.burnStacks = (m.burnStacks ?? 0) + amount;
@@ -3087,7 +3035,7 @@ export class CombatWorld {
         m.burnStacks = Math.floor(cap * 0.35);
         m.deepBurnTimer = 6.0;
         const boomDmg = this.stats.atk * 3.8 * rxMult;
-        this.vfx.spawnShockwave(m.pos, 3.1, 0xff5500, 0.32, true);
+        this.vfx.playPixel('fx_react_ignite', m.pos, 4.7, .38);
         this.vfx.spawnBurst(m.pos, 0xff7b29, 12, 5.2, 0.16);
         this.vfx.spawnDamageText(m.pos, '🔥 爆燃·深度燃烧!', 'notice');
         for (const other of [...this.monsters]) {
@@ -3098,6 +3046,7 @@ export class CombatWorld {
         }
       }
     } else if (kind === 'poison') {
+      this.showFreshDebuff(m, m.poisonTimer ?? 0, 'fx_debuff_poison');
       const cap = 12 + rogueGBonus;
       m.poisonTimer = 5.0;
       m.poisonStacks = (m.poisonStacks ?? 0) + amount;
@@ -3107,7 +3056,7 @@ export class CombatWorld {
         m.poisonStacks = Math.floor(cap * 0.3);
         const radius = (this.stats.activeSetCounts.rogue_shadow ?? 0) >= 4 ? 4.4 : 3.2;
         const dmg = this.stats.atk * 4.2 * rxMult;
-        this.vfx.spawnShockwave(m.pos, radius, 0x3dff88, 0.32, true);
+        this.vfx.playPixel('fx_react_venom_burst', m.pos, radius * 2, .34);
         this.vfx.spawnDamageText(m.pos, '☠ 剧毒溃散!', 'notice');
         for (const other of [...this.monsters]) {
           if (other.pos.distanceTo(m.pos) <= radius + other.radius) {
@@ -3118,6 +3067,7 @@ export class CombatWorld {
         }
       }
     } else if (kind === 'bleed') {
+      this.showFreshDebuff(m, m.bleedTimer ?? 0, 'fx_debuff_bleed');
       const cap = 10 + wastesBonus;
       m.bleedTimer = 5.0;
       m.bleedStacks = (m.bleedStacks ?? 0) + amount;
@@ -3126,7 +3076,7 @@ export class CombatWorld {
         m.bleedStacks = 0;
         const pctDmg = m.isBoss ? m.maxHp * 0.025 : m.maxHp * 0.14;
         const dmg = (this.stats.atk * 4.5 + pctDmg) * rxMult;
-        this.vfx.spawnBurst(m.pos, 0xdc2626, 14, 5.4, 0.16);
+        this.vfx.playPixel('fx_react_hemorrhage', m.pos, 2.65, .36);
         this.vfx.spawnDamageText(m.pos, '🩸 大出血!', 'notice');
         this.damageMonster(m, dmg, 0.2, false);
         if ((this.stats.activeSetCounts.barb_wastes ?? 0) >= 4) {
@@ -3134,6 +3084,7 @@ export class CombatWorld {
         }
       }
     } else if (kind === 'shock') {
+      this.showFreshDebuff(m, m.shockTimer ?? 0, 'fx_debuff_shock');
       const cap = 5 + talBonus;
       m.shockTimer = 4.5;
       m.shockStacks = (m.shockStacks ?? 0) + amount;
@@ -3141,21 +3092,25 @@ export class CombatWorld {
         // Trigger OVERLOAD CHAIN (雷爆过载)!
         m.shockStacks = 0;
         this.vfx.spawnDamageText(m.pos, '⚡ 雷爆过载!', 'notice');
+        this.vfx.playPixel('fx_react_thunderburst', m.pos, 2.65, .36);
         this.triggerChainLightning(m, 5, 2.2 * rxMult);
       }
     } else if (kind === 'chill') {
+      this.showFreshDebuff(m, m.chillTimer ?? 0, 'fx_debuff_chill');
       m.chillTimer = Math.max(m.chillTimer, 3.0);
       m.chillStacks = (m.chillStacks ?? 0) + amount;
       if (m.chillStacks >= 5) {
         m.chillStacks = 0;
         m.frozenTimer = m.isBoss ? 1.0 : 2.2;
-        this.vfx.spawnShockwave(m.pos, 2.1, 0x7df9ff, 0.28);
+        this.vfx.playPixel('fx_react_shatter', m.pos, 4.2, .32);
         this.vfx.spawnDamageText(m.pos, '❄ 冻结!', 'notice');
       }
     } else if (kind === 'corrupt') {
+      this.showFreshDebuff(m, m.corruptTimer ?? 0, 'fx_debuff_mark');
       m.corruptTimer = 6.0;
       m.corruptStacks = Math.min(5, (m.corruptStacks ?? 0) + amount);
     } else if (kind === 'quagmire') {
+      this.showFreshDebuff(m, m.quagmireTimer ?? 0, 'fx_debuff_mire');
       m.quagmireTimer = 3.2;
       m.chillTimer = Math.max(m.chillTimer, 2.2);
     }
@@ -3299,7 +3254,7 @@ export class CombatWorld {
       }
       // Rainbow 6pc Elemental Resonance Chain when ≥2 distinct debuffs coexist!
       if (prism6 && this.countDistinctDebuffs(m) >= 2 && Math.random() < 0.24) {
-        this.vfx.spawnShockwave(m.pos, 3.6, 0xe879f9, 0.3, true);
+        this.vfx.playPixel('fx_react_seven_stars', m.pos, 7.2, .34);
         this.vfx.spawnDamageText(m.pos, '🌈 七曜共鸣!', 'notice');
         const resDmg = this.stats.atk * 4.0 * this.getReactionMultiplier();
         for (const other of [...this.monsters]) {
@@ -3337,6 +3292,7 @@ export class CombatWorld {
       if(this.rhythmStacks<10){this.rhythmStacks++;this.recomputeStats(false);}
     }
     if (isCrit) {
+      if (allowProcs) this.vfx.playPixel('fx_crit_flash', m.pos, 1.1, .23);
       mult *= this.stats.critDmg + (extraCrit ? 0.55 : 0);
       if (allowProcs && (this.stats.talents.barb_key_endless_fury ?? 0) > 0) {
         this.gainResource(6);
@@ -3421,7 +3377,7 @@ export class CombatWorld {
       if (cand === source || cand.hp <= 0) continue;
       if (cand.pos.distanceTo(prevPos) <= 5.5) {
         this.vfx.spawnLightningBolt(prevPos, cand.pos, 0x7df9ff);
-        if (hits === 0) this.vfx.playPixel('spark', cand.pos, 1.55, 0.3);
+        if (hits === 0) this.vfx.playPixel('fx_hit_spark', cand.pos, 1.55, 0.3);
         this.damageMonster(cand, this.stats.atk * atkMult, 0, false);
         prevPos = cand.pos;
         hits++;
@@ -3445,9 +3401,8 @@ export class CombatWorld {
         this.spawnPlayerMeteor(other.pos.clone(),0xd4cea9,Math.min(other.hp*.15,this.stats.atk*7),.25);
       }
     }
+    this.vfx.spawnVoxelCollapse(m.pos, m.rig.body, m.isBoss);
     disposeOwned(m.rig.root);
-
-    this.vfx.spawnBurst(m.pos, m.isBoss ? 0xff4500 : 0xd6cfc2, m.isBoss ? 22 : 8, 5.0, 0.16);
 
     // Combo Frenzy Blessing trigger!
     if ((this.activeRunes.combo_frenzy ?? 0) > 0) {
@@ -3580,7 +3535,7 @@ export class CombatWorld {
     const dropMult =
       (isBossRaid ? 4.5 : isSanctum ? 2.8 : diffCfg.dropRateMult) * (1 + this.stats.dropBonus / 100);
     if (this.biome === 'rainbow' && m.isBoss) {
-      this.vfx.playPixel('portal', m.pos, 2.4, 0.64);
+      this.vfx.playPixel('fx_portal_camp', m.pos, 2.4, 0.64);
       const luckBonus = (this.activeRunes.primal_omen ?? 0) * 2 + (this.hero.mastery?.luck ?? 0) * 0.2;
       this.spawnItemDrop(generateRainbowItem(this.hero.level, undefined, luckBonus), m.pos);
     } else if (isBossRaid) {
@@ -3818,7 +3773,7 @@ export class CombatWorld {
       this.syncAllHeroGrowthItems();
       this.recomputeStats(true);
       this.sound.playLevelUp();
-      this.vfx.spawnShockwave(this.heroPos, 4.2, 0xffd700, 0.45, true);
+      this.vfx.playPixel('fx_level_up', this.heroPos, 3.6, .65);
       this.vfx.spawnDamageText(this.heroPos, `升级! Lv.${this.hero.level}`, 'notice');
 
       if (this.hero.level >= MAX_HERO_LEVEL) {
@@ -3890,6 +3845,9 @@ export class CombatWorld {
     const isPrimal = item.qualityTier === 'primal';
     const isAncient = item.qualityTier === 'ancient';
     const beamHex = isPrimal ? 0xff00aa : meta.beamColor;
+    if (RARITY_RANK_ORDER[item.rarity] >= RARITY_RANK_ORDER.legendary) {
+      this.vfx.playPixel('fx_loot_beam_gold', origin, 2.7, .70);
+    }
 
     const g = new THREE.Group();
     const cube = new THREE.Mesh(
@@ -4407,7 +4365,7 @@ export class CombatWorld {
           mesh: portal,
           radius: 2,
         });
-        this.vfx.playPixel('portal', pos, 2.75, 0.85);
+        this.vfx.playPixel('fx_portal_camp', pos, 2.75, 0.85);
         this.callbacks.onToast('彩虹秘境已开启 · 在中央进入，讨伐彩虹魔羊！', 'legendary');
       }
       persistSaveData(this.save);
@@ -4605,6 +4563,7 @@ export class CombatWorld {
     if(this.activeRunes.archive_lol_mountain && this.mode!=='camp' && this.animClock>=this.soulShieldReady){
       this.soulShieldReady=this.animClock+9;
       this.barrier=Math.max(this.barrier,Math.ceil(this.stats.maxHp*.12));
+      this.vfx.playPixel('fx_tao_shield', this.heroPos, 2.45, .65);
     }
     if(this.rhythmStacks>0 && this.animClock>=this.rhythmUntil){this.rhythmStacks=0;this.recomputeStats(false);}
     if(this.tapStacks>0 && this.animClock>=this.tapUntil){this.tapStacks=0;this.recomputeStats(false);}
@@ -4647,6 +4606,7 @@ export class CombatWorld {
       if (this.barrierTick <= 0) {
         this.barrierTick = 6.0;
         const hadNone = this.barrier <= 0;
+        if (hadNone) this.vfx.playPixel('fx_tao_shield', this.heroPos, 2.45, .65);
         this.barrier = Math.round(this.stats.maxHp * Math.min(1.2, 0.15 * barrierStacks));
         if (hadNone) this.recomputeStats(false);
       }
@@ -5077,6 +5037,7 @@ export class CombatWorld {
         if (m.entangleProgress >= threshold && (m.entangledTimer ?? 0) <= 0) {
           m.entangleProgress = 0;
           m.entangledTimer = m.isBoss ? 1.6 : 2.8;
+          this.vfx.playPixel('fx_react_root_bind', m.pos, 2.1, .54);
           this.vfx.spawnShockwave(m.pos, 2.2, 0x7c3aed, 0.3, true);
           this.vfx.spawnDamageText(m.pos, '🌑 深渊束缚!', 'notice');
         }
@@ -5197,12 +5158,15 @@ export class CombatWorld {
             }
             if(m.hp<m.maxHp*0.5)this.spawnEnemyTelegraph(this.heroPos.clone(),2.2,m.atk*1.4);
           } else if (m.raidRole === 'fire') {
+            this.vfx.playPixel('fx_boss_flame_breath', m.pos, 2.85, .42);
             const aim = Math.atan2(this.heroPos.x - m.pos.x, this.heroPos.z - m.pos.z);
+            this.vfx.playPixel('fx_boss_warn_cone', m.pos, 7.5, .37, aim + Math.PI / 2);
             for (let i = -2; i <= 2; i++) {
               const angle = aim + i * 0.23;
               this.spawnEnemyProjectile(m.pos, new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)), 7.2, m.atk * 0.85, 0xff7530);
             }
           } else if (m.raidRole === 'void') {
+            this.vfx.playPixel('fx_boss_void_beam', m.pos, 2.9, .38);
             this.spawnEnemyTelegraph(this.heroPos.clone(), 2, m.atk * 1.25);
             const side = new THREE.Vector3(this.heroPos.z - m.pos.z, 0, m.pos.x - this.heroPos.x).normalize();
             for (const offset of [-3.3, 3.3]) {
@@ -5253,6 +5217,7 @@ export class CombatWorld {
       if (phase === 1) return;
     }
     const center = this.heroPos.clone();
+    this.vfx.playPixel('fx_boss_taiji_nova', boss.pos, 4.2, .62);
     this.spawnEnemyTelegraph(center, phase === 3 ? 3 : 2.3, boss.atk * 1.3);
     if (phase >= 2) {
       const tangent = new THREE.Vector3(Math.cos(aim), 0, -Math.sin(aim));
@@ -5270,7 +5235,7 @@ export class CombatWorld {
     damage: number,
     colorHex: number
   ): void {
-    const mesh = new THREE.Mesh(SHARED_ENEMY_PROJ_GEO, getDropStdMat(colorHex, 1.3));
+    const mesh = this.vfx.createProjectile('fx_proj_frost', colorHex, 1.02);
     const start = origin.clone();
     mesh.rotation.y = Math.atan2(dir.x,dir.z);
     start.y = 0.72;
@@ -5293,6 +5258,7 @@ export class CombatWorld {
   private spawnEnemyTelegraph(target: THREE.Vector3, radius: number, damage: number, breakBoss?: MonsterEntity): void {
     const color = breakBoss ? 0xffb555 : 0xff413d;
     const delay = breakBoss ? 1.6 : 1.15;
+    this.vfx.playPixel('fx_boss_warn_circle', target, (radius + HERO_HAZARD_EDGE) * 2.3, delay);
     const ringMesh = new THREE.Mesh(ENEMY_TELEGRAPH_RING_GEO, getDropBasicMat(color, 0.95));
     ringMesh.renderOrder = 20;
     ringMesh.scale.setScalar(radius + HERO_HAZARD_EDGE);
@@ -5369,18 +5335,7 @@ export class CombatWorld {
 
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos);
-      if (p.kind === 'orb' && !p.familiar) {
-        const ring = p.mesh.getObjectByName('orb-ring');
-        if (ring) {
-          ring.rotation.z += dt * 11;
-          ring.rotation.x += dt * 5;
-        }
-        p.mesh.rotation.y += dt * 4;
-      } else if (p.kind === 'blade') {
-        p.mesh.rotation.y += dt * 18;
-      } else {
-        p.mesh.rotation.y = Math.atan2(p.vel.x, p.vel.z);
-      }
+      p.mesh.rotation.y = Math.atan2(p.vel.x, p.vel.z);
 
       if (Math.abs(p.pos.x) > this.halfExtent || Math.abs(p.pos.z) > this.halfExtent) {
         this.renderer.dynamicGroup.remove(p.mesh);
@@ -5498,7 +5453,9 @@ export class CombatWorld {
 
         this.sound.playExplosion();
         this.vfx.spawnShockwave(h.pos, h.radius, h.colorHex, 0.28, true);
-        if (!this.vfx.playPixel(h.fromPlayer ? 'meteor' : 'slam', h.pos, h.radius * 1.35, 0.43)) {
+        const impact = h.fromPlayer ? 'fx_meteor_impact' : this.biome === 'forge' || h.breakBoss?.raidRole === 'fire' ? 'fx_boss_lava_fissure'
+          : this.mode === 'boss_raid' ? 'fx_boss_blood_wave' : 'fx_boss_ghost_pillar';
+        if (!this.vfx.playPixel(impact, h.pos, h.radius * 1.65, .43)) {
           this.vfx.spawnBurst(h.pos, h.colorHex, 10, 5.5, 0.18);
         }
 

@@ -84,7 +84,7 @@ body {
   padding: 11px 14px 12px;
   background:
     linear-gradient(180deg, rgba(20, 16, 22, 0.88), rgba(11, 13, 20, 0.96)),
-    url('/art/gothic-frame.png') center top / 100% 78px no-repeat;
+    url('/art/ui/frames/ui-plaque-top.png') center top / 100% 78px no-repeat;
   border: 1.5px solid #c39a5d;
   border-radius: 6px;
   box-shadow:
@@ -201,7 +201,7 @@ body {
   background:
     radial-gradient(ellipse at 50% 0%, rgba(235, 178, 92, 0.22), transparent 68%),
     linear-gradient(180deg, rgba(28, 22, 28, 0.92), rgba(11, 13, 20, 0.95)),
-    url('/art/gothic-frame.png') center top / 100% 62px no-repeat;
+    url('/art/ui/frames/ui-plaque-top.png') center top / 100% 62px no-repeat;
   border: 1.5px solid #c39a5d;
   border-radius: 6px;
   box-shadow:
@@ -345,7 +345,7 @@ body {
   padding: 10px 12px;
   background:
     linear-gradient(180deg, rgba(24, 20, 26, 0.92), rgba(11, 13, 20, 0.96)),
-    url('/art/gothic-frame.png') center top / 100% 72px no-repeat;
+    url('/art/ui/frames/ui-plaque-top.png') center top / 100% 72px no-repeat;
   border: 1.5px solid #c39a5d;
   border-radius: 6px;
   box-shadow:
@@ -390,7 +390,7 @@ body {
 .gothic-altar-wing-bg {
   position: absolute;
   inset: -16px -22px -6px -22px;
-  background: url('/art/hud-altar-wing.png') center bottom / 100% 100% no-repeat;
+  background: url('/art/ui/hud/ui-hotbar-scroll.png') center bottom / 100% 100% no-repeat;
   filter: drop-shadow(0 -6px 22px rgba(0, 0, 0, 0.92)) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.95));
   opacity: 0.95;
   pointer-events: none;
@@ -696,7 +696,7 @@ body {
 .skill-art-bg {
   position: absolute;
   inset: 0 0 19px 0;
-  background-image: url('/art/skills-atlas.jpg');
+  background-image: url('/art/ui/skills-atlas-v2.png');
   background-size: 400% 300%;
   background-position: var(--sx, 0%) var(--sy, 0%);
   background-repeat: no-repeat;
@@ -858,7 +858,7 @@ body {
 }
 
 .gothic-reliquary-wrap .d4-quick-eq-slot.illustrated-item {
-  background-image: url('/art/relic-atlas.png');
+  background-image: url('/art/ui/relic-atlas-v2.png');
   background-size: 300% 300%;
   background-position: var(--x, 0%) var(--y, 0%);
   background-repeat: no-repeat;
